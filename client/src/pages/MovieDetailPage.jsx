@@ -4,7 +4,7 @@ import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import ReminderModal from '../components/ReminderModal';
 import TrailerModal from '../components/TrailerModal';
-import StreamingProviderBadge from '../components/StreamingProviderBadge';
+import StreamingAvailabilityMatrix from '../components/StreamingAvailabilityMatrix';
 import MovieCard from '../components/MovieCard';
 import CinemaTicketModal from '../components/CinemaTicketModal';
 import Toast from '../components/Toast';
@@ -12,14 +12,6 @@ import Toast from '../components/Toast';
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
 const TMDB_LOGO_BASE = 'https://image.tmdb.org/t/p/original';
-
-const COUNTRY_OPTIONS = [
-  { code: 'IN', name: 'India', label: 'India (IN)' },
-  { code: 'US', name: 'United States', label: 'United States (US)' },
-  { code: 'GB', name: 'United Kingdom', label: 'United Kingdom (UK)' },
-  { code: 'CA', name: 'Canada', label: 'Canada (CA)' },
-  { code: 'AU', name: 'Australia', label: 'Australia (AU)' },
-];
 
 const MovieDetailPage = () => {
   const { id } = useParams();
@@ -42,8 +34,6 @@ const MovieDetailPage = () => {
   const [watchProviders, setWatchProviders] = useState({});
   const [selectedCountry, setSelectedCountry] = useState('IN');
   const [providersLoading, setProvidersLoading] = useState(true);
-  const [regionDropdownOpen, setRegionDropdownOpen] = useState(false);
-  const regionDropdownRef = useRef(null);
 
   // Cast & Director states
   const [credits, setCredits] = useState({ cast: [], directors: [], director: null });
@@ -55,18 +45,6 @@ const MovieDetailPage = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [id]);
-
-  // Close region dropdown on click outside
-  useEffect(() => {
-    if (!regionDropdownOpen) return;
-    const handleClickOutside = (e) => {
-      if (regionDropdownRef.current && !regionDropdownRef.current.contains(e.target)) {
-        setRegionDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [regionDropdownOpen]);
 
   // Helper: Format release date strictly to DD/MM/YYYY
   const formatToDDMMYYYY = (dateStr) => {
@@ -555,6 +533,28 @@ const MovieDetailPage = () => {
                 Schedule Reminder
               </button>
 
+              <button
+                type="button"
+                onClick={() => {
+                  const elem = document.getElementById('where-to-watch-section');
+                  if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="btn btn-secondary"
+                style={{
+                  padding: '10px 20px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+                title="Scroll to Where to Watch Streaming Matrix"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
+                  <polyline points="17 2 12 7 7 2" />
+                </svg>
+                <span>Where to Watch</span>
+              </button>
+
               {watchlistItem?.status === 'Watched' && (
                 <button
                   type="button"
@@ -589,387 +589,15 @@ const MovieDetailPage = () => {
         </div>
       </div>
 
-      {/* Where to Watch / Streaming Providers Section */}
-      <div
-        style={{
-          marginTop: '32px',
-          background: 'var(--bg-card)',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--border-color)',
-          padding: '28px 32px',
-          boxShadow: 'var(--shadow-card)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '16px',
-            marginBottom: '24px',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            paddingBottom: '16px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '8px',
-                background: 'rgba(var(--accent-rgb), 0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--accent-primary)',
-              }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
-                <polyline points="17 2 12 7 7 2" />
-              </svg>
-            </div>
-            <div>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
-                Where to Watch
-              </h2>
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Official streaming services, rentals, and digital purchases
-              </span>
-            </div>
-          </div>
-
-          {/* Custom Modern Cinema Region Dropdown */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', position: 'relative' }}>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              Region:
-            </span>
-
-            <div style={{ position: 'relative' }} ref={regionDropdownRef}>
-              <button
-                type="button"
-                onClick={() => setRegionDropdownOpen((prev) => !prev)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '7px 14px',
-                  background: regionDropdownOpen ? 'rgba(20, 28, 44, 0.98)' : 'rgba(14, 20, 32, 0.95)',
-                  border: regionDropdownOpen ? '1px solid var(--accent-primary)' : '1px solid rgba(var(--accent-rgb), 0.35)',
-                  borderRadius: '10px',
-                  color: '#ffffff',
-                  fontSize: '0.88rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  boxShadow: regionDropdownOpen
-                    ? '0 0 14px rgba(var(--accent-rgb), 0.35)'
-                    : '0 2px 8px rgba(0, 0, 0, 0.4)',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                  minWidth: '150px',
-                  justifyContent: 'space-between',
-                  outline: 'none',
-                }}
-                title="Select Region for Streaming Providers"
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span
-                    style={{
-                      background: 'rgba(var(--accent-rgb), 0.2)',
-                      color: 'var(--accent-primary)',
-                      padding: '2px 6px',
-                      borderRadius: '5px',
-                      fontSize: '0.74rem',
-                      fontWeight: 800,
-                      letterSpacing: '0.5px',
-                      border: '1px solid rgba(var(--accent-rgb), 0.35)',
-                    }}
-                  >
-                    {selectedCountry}
-                  </span>
-                  <span>{COUNTRY_OPTIONS.find((c) => c.code === selectedCountry)?.name || selectedCountry}</span>
-                  {watchProviders[selectedCountry] && (
-                    <span
-                      style={{
-                        width: '7px',
-                        height: '7px',
-                        borderRadius: '50%',
-                        background: '#10b981',
-                        boxShadow: '0 0 6px rgba(16, 185, 129, 0.7)',
-                      }}
-                      title="Streaming Providers Available"
-                    />
-                  )}
-                </div>
-
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{
-                    transform: regionDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                    transition: 'transform 0.2s ease',
-                    color: regionDropdownOpen ? 'var(--accent-primary)' : 'var(--text-muted)',
-                  }}
-                >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </button>
-
-              {/* Floating Menu */}
-              {regionDropdownOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 6px)',
-                    right: 0,
-                    minWidth: '290px',
-                    width: 'max-content',
-                    background: 'linear-gradient(145deg, #131a28 0%, #0a0e17 100%)',
-                    border: '1px solid rgba(var(--accent-rgb), 0.45)',
-                    borderRadius: '12px',
-                    boxShadow: '0 16px 40px rgba(0, 0, 0, 0.85), 0 0 20px rgba(var(--accent-rgb), 0.25)',
-                    padding: '6px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
-                    zIndex: 200,
-                    backdropFilter: 'blur(16px)',
-                    WebkitBackdropFilter: 'blur(16px)',
-                    animation: 'fadeIn 0.15s ease-out',
-                  }}
-                >
-                  <div
-                    style={{
-                      padding: '6px 10px 4px',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      color: 'var(--text-dim)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.6px',
-                      borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-                      marginBottom: '2px',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    Select Streaming Region
-                  </div>
-
-                  {COUNTRY_OPTIONS.map((c) => {
-                    const isSelected = selectedCountry === c.code;
-                    const hasData = !!watchProviders[c.code];
-
-                    return (
-                      <div
-                        key={c.code}
-                        onClick={() => {
-                          setSelectedCountry(c.code);
-                          setRegionDropdownOpen(false);
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '18px',
-                          padding: '9px 12px',
-                          borderRadius: '8px',
-                          fontSize: '0.85rem',
-                          fontWeight: isSelected ? 700 : 500,
-                          color: isSelected ? '#ffffff' : '#cbd5e1',
-                          background: isSelected
-                            ? 'linear-gradient(90deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.08))'
-                            : 'transparent',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                          border: isSelected ? '1px solid rgba(var(--accent-rgb), 0.4)' : '1px solid transparent',
-                          whiteSpace: 'nowrap',
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isSelected) {
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                            e.currentTarget.style.color = '#ffffff';
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isSelected) {
-                            e.currentTarget.style.background = 'transparent';
-                            e.currentTarget.style.color = '#cbd5e1';
-                          }
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap' }}>
-                          <span
-                            style={{
-                              background: isSelected ? 'var(--accent-primary)' : 'rgba(255, 255, 255, 0.08)',
-                              color: '#ffffff',
-                              padding: '2px 7px',
-                              borderRadius: '5px',
-                              fontSize: '0.72rem',
-                              fontWeight: 800,
-                              letterSpacing: '0.5px',
-                              flexShrink: 0,
-                            }}
-                          >
-                            {c.code}
-                          </span>
-                          <span style={{ whiteSpace: 'nowrap' }}>{c.name}</span>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, whiteSpace: 'nowrap' }}>
-                          {hasData ? (
-                            <span
-                              style={{
-                                fontSize: '0.72rem',
-                                color: '#10b981',
-                                background: 'rgba(16, 185, 129, 0.12)',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                fontWeight: 600,
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              Available
-                            </span>
-                          ) : (
-                            <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
-                              No info
-                            </span>
-                          )}
-
-                          {isSelected && (
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Provider Categories or Empty State */}
-        {(() => {
-          const currentData = watchProviders[selectedCountry];
-          if (providersLoading) {
-            return (
-              <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                Checking streaming availability...
-              </div>
-            );
-          }
-
-          if (!currentData || (!currentData.flatrate && !currentData.rent && !currentData.buy)) {
-            return (
-              <div
-                style={{
-                  padding: '32px 20px',
-                  textAlign: 'center',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  borderRadius: '12px',
-                  border: '1px dashed rgba(255, 255, 255, 0.1)',
-                }}
-              >
-                <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-                  No streaming or purchase options are currently reported for {COUNTRY_OPTIONS.find((c) => c.code === selectedCountry)?.label || selectedCountry}.
-                </p>
-                <p style={{ margin: '8px 0 0', color: 'var(--text-dim)', fontSize: '0.85rem' }}>
-                  Try selecting a different region above (such as United States) or check back closer to theatrical or digital distribution.
-                </p>
-              </div>
-            );
-          }
-
-          const categories = [
-            { key: 'flatrate', label: 'Stream (Subscription)', items: currentData.flatrate || [] },
-            { key: 'rent', label: 'Rent', items: currentData.rent || [] },
-            { key: 'buy', label: 'Buy', items: currentData.buy || [] },
-          ].filter((cat) => cat.items.length > 0);
-
-          return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              {categories.map((cat) => (
-                <div key={cat.key}>
-                  <h4
-                    style={{
-                      fontSize: '0.92rem',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.7px',
-                      color: 'var(--accent-primary)',
-                      marginBottom: '12px',
-                    }}
-                  >
-                    {cat.label}
-                  </h4>
-                  <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
-                    {cat.items.map((provider) => (
-                      <StreamingProviderBadge
-                        key={`${cat.key}-${provider.provider_id}`}
-                        provider={provider}
-                        movieTitle={movie.title}
-                        categoryType={cat.key}
-                        countryCode={selectedCountry}
-                        justWatchLink={currentData.link}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-
-              {/* JustWatch Link Attribution & Instructions */}
-              {currentData.link && (
-                <div
-                  style={{
-                    marginTop: '12px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '12px',
-                    borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                    paddingTop: '14px',
-                  }}
-                >
-                  <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="12" y1="16" x2="12" y2="12" />
-                      <line x1="12" y1="8" x2="12.01" y2="8" />
-                    </svg>
-                    Click any service above to search or watch directly on that platform.
-                  </span>
-
-                  <a
-                    href={currentData.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      fontSize: '0.84rem',
-                      color: 'var(--accent-primary)',
-                      textDecoration: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontWeight: 600,
-                    }}
-                  >
-                    Powered by JustWatch &rarr;
-                  </a>
-                </div>
-              )}
-            </div>
-          );
-        })()}
-      </div>
+      {/* "Where to Watch" Real-Time Streaming Availability Matrix */}
+      <StreamingAvailabilityMatrix
+        watchProviders={watchProviders}
+        movieTitle={movie.title}
+        releaseDate={movie.release_date}
+        isLoading={providersLoading}
+        defaultCountry={selectedCountry}
+        onSetReminder={() => setIsReminderOpen(true)}
+      />
 
       {/* Cast & Director Showcase Section */}
       {((credits.cast && credits.cast.length > 0) || credits.director) && (
