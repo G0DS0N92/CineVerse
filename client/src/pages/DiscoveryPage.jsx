@@ -5,6 +5,7 @@ import Toast from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { resolveMovieGenres } from '../utils/genreMap';
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const CATEGORIES = [
   {
@@ -245,6 +246,14 @@ const DiscoveryPage = () => {
   const handleAddToWatchlist = async (movie) => {
     if (!isAuthenticated) {
       navigate('/login');
+      return;
+    }
+
+    if (isMovieUnreleased(movie.release_date, movie.title)) {
+      setToast({
+        message: `"${movie.title}" has not been released yet (Release date: ${formatToDDMMYYYY(movie.release_date)}). Movies can only be added to your watchlist on or after their official release date.`,
+        type: 'info',
+      });
       return;
     }
 

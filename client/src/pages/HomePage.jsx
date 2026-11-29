@@ -6,6 +6,7 @@ import Toast from '../components/Toast';
 import ReminderModal from '../components/ReminderModal';
 import { useAuth } from '../context/AuthContext';
 import { resolveMovieGenres } from '../utils/genreMap';
+import { isMovieUnreleased } from '../utils/releaseDateUtils';
 
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
 
@@ -191,6 +192,15 @@ const HomePage = () => {
   const handleAddToWatchlist = async (movie) => {
     if (!isAuthenticated) {
       navigate('/login');
+      return;
+    }
+
+    if (isMovieUnreleased(movie.release_date, movie.title)) {
+      setToast({
+        message: `"${movie.title}" has not been released yet (Release date: ${movie.release_date}). Movies can only be added to your watchlist on or after their official release date. You can schedule a premiere reminder instead!`,
+        type: 'info',
+      });
+      setSelectedMovieForReminder(movie);
       return;
     }
 
@@ -419,6 +429,31 @@ const HomePage = () => {
                 </svg>
                 <span>Remove</span>
               </button>
+            ) : isMovieUnreleased(activeSlide.release_date, activeSlide.title) ? (
+              <button
+                type="button"
+                className="hero-btn-secondary"
+                onClick={() => {
+                  setToast({
+                    message: `"${activeSlide.title}" releases on ${activeSlide.release_date}. Movies can only be added to your watchlist on or after release date.`,
+                    type: 'info',
+                  });
+                  handleOpenReminder(activeSlide);
+                }}
+                title={`Releases on ${activeSlide.release_date}. Cannot add to watchlist prior to release. Click to schedule reminder.`}
+                style={{
+                  opacity: 0.85,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <span>Releases {activeSlide.release_date}</span>
+              </button>
             ) : (
               <button
                 type="button"
@@ -443,7 +478,7 @@ const HomePage = () => {
 
             <button
               type="button"
-              className="hero-btn-secondary"
+              className={isMovieUnreleased(activeSlide.release_date, activeSlide.title) && !watchlistIds.has(activeSlide.id) ? 'hero-btn-primary' : 'hero-btn-secondary'}
               onClick={() => handleOpenReminder(activeSlide)}
               title="Set a watch reminder for this movie"
             >
@@ -605,6 +640,7 @@ const HomePage = () => {
                 isInWatchlist={watchlistIds.has(movie.id)}
                 onAddToWatchlist={handleAddToWatchlist}
                 onRemoveFromWatchlist={handleRemoveFromWatchlist}
+                onOpenReminder={handleOpenReminder}
               />
             ))}
           </div>

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Watchlist = require('../models/Watchlist');
 const User = require('../models/User');
+const { isMovieUnreleased, formatToDDMMYYYY } = require('../utils/releaseDateUtils');
 
 const TMDB_GENRES = {
   28: 'Action',
@@ -129,6 +130,16 @@ const addToWatchlist = async (req, res, next) => {
       }
     }
 
+    // Unreleased movie rule: Movies that have not yet been released can only be added to watchlist
+    // on or after their official release date.
+    if (!reminderDate && isMovieUnreleased(releaseDate, title)) {
+      const formattedRelease = formatToDDMMYYYY(releaseDate);
+      return res.status(400).json({
+        success: false,
+        message: `"${title}" has not been released yet (Release date: ${formattedRelease}). Movies can only be added to your watchlist on or after their official release date. Please schedule a premiere reminder instead!`,
+      });
+    }
+
     // Check if already in watchlist
     const existing = await Watchlist.findOne({
       userId: req.user._id,
@@ -220,6 +231,15 @@ const updateWatchlistItem = async (req, res, next) => {
       reminderStatus,
       notes,
     } = req.body;
+
+    // Unreleased movie rule: Cannot mark an unreleased movie as Watched or Currently Watching
+    if (status && (status === 'Watched' || status === 'Currently Watching') && isMovieUnreleased(item.releaseDate, item.title)) {
+      const formattedRelease = formatToDDMMYYYY(item.releaseDate);
+      return res.status(400).json({
+        success: false,
+        message: `Cannot mark "${item.title}" as ${status} because it has not been released yet (Release date: ${formattedRelease}).`,
+      });
+    }
 
     if (status !== undefined) item.status = status;
     if (userRating !== undefined) item.userRating = userRating;

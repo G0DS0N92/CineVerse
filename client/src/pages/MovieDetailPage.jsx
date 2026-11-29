@@ -8,6 +8,7 @@ import StreamingAvailabilityMatrix from '../components/StreamingAvailabilityMatr
 import MovieCard from '../components/MovieCard';
 import CinemaTicketModal from '../components/CinemaTicketModal';
 import Toast from '../components/Toast';
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
@@ -209,6 +210,15 @@ const MovieDetailPage = () => {
       return;
     }
 
+    if (isUnreleased) {
+      setToast({
+        message: `"${movie.title}" has not been released yet (Release date: ${formatToDDMMYYYY(movie.release_date)}). Movies can only be added to your watchlist on or after their official release date. You can set a premiere reminder instead!`,
+        type: 'info',
+      });
+      setIsReminderOpen(true);
+      return;
+    }
+
     try {
       const payload = {
         tmdbId: movie.id,
@@ -302,6 +312,7 @@ const MovieDetailPage = () => {
 
   const backdropUrl = movie.backdrop_path ? `${TMDB_BACKDROP_BASE}${movie.backdrop_path}` : null;
   const posterUrl = movie.poster_path ? `${TMDB_POSTER_BASE}${movie.poster_path}` : null;
+  const isUnreleased = movie ? isMovieUnreleased(movie.release_date, movie.title) : false;
 
   return (
     <div>
@@ -513,6 +524,36 @@ const MovieDetailPage = () => {
                 >
                   Remove from Watchlist
                 </button>
+              ) : isUnreleased ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToast({
+                      message: `"${movie.title}" releases on ${formatToDDMMYYYY(movie.release_date)}. You can add it to your watchlist once released, or schedule a premiere reminder now!`,
+                      type: 'info',
+                    });
+                    setIsReminderOpen(true);
+                  }}
+                  className="btn btn-secondary"
+                  style={{
+                    padding: '10px 20px',
+                    fontSize: '0.95rem',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    borderColor: 'rgba(255, 255, 255, 0.16)',
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                  title={`Releases on ${formatToDDMMYYYY(movie.release_date)}. Movies can only be added to your watchlist on or after release date. Click to schedule a reminder.`}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <span>Available {formatToDDMMYYYY(movie.release_date)}</span>
+                </button>
               ) : (
                 <button
                   type="button"
@@ -527,10 +568,19 @@ const MovieDetailPage = () => {
               <button
                 type="button"
                 onClick={() => setIsReminderOpen(true)}
-                className="btn btn-secondary"
-                style={{ padding: '10px 22px' }}
+                className={isUnreleased && !isInWatchlist ? 'btn btn-primary' : 'btn btn-secondary'}
+                style={{
+                  padding: '10px 22px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
               >
-                Schedule Reminder
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <span>{isUnreleased ? 'Set Premiere Reminder' : 'Schedule Reminder'}</span>
               </button>
 
               <button

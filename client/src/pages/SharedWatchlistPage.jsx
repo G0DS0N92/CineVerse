@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import Toast from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const STATUS_TABS = ['All', 'Planned to Watch', 'Currently Watching', 'Watched'];
 
@@ -88,6 +89,14 @@ const SharedWatchlistPage = () => {
   const handleSaveToMyWatchlist = async (movie) => {
     if (!isAuthenticated) {
       navigate('/login');
+      return;
+    }
+
+    if (isMovieUnreleased(movie.releaseDate, movie.title)) {
+      setToast({
+        message: `"${movie.title}" has not been released yet (Release date: ${formatToDDMMYYYY(movie.releaseDate)}). Movies can only be added to watchlist on or after their official release date.`,
+        type: 'info',
+      });
       return;
     }
 
@@ -505,6 +514,38 @@ const SharedWatchlistPage = () => {
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                         <span>In Your Watchlist</span>
+                      </button>
+                    ) : isMovieUnreleased(movie.releaseDate, movie.title) ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setToast({
+                            message: `"${movie.title}" releases on ${formatToDDMMYYYY(movie.releaseDate)}. Movies can only be added to watchlist on or after release date.`,
+                            type: 'info',
+                          });
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '7px 6px',
+                          background: 'rgba(255, 255, 255, 0.04)',
+                          color: 'var(--text-muted)',
+                          border: '1px solid rgba(255, 255, 255, 0.12)',
+                          borderRadius: '6px',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px',
+                          cursor: 'pointer',
+                        }}
+                        title={`Releases on ${formatToDDMMYYYY(movie.releaseDate)}. Cannot add to watchlist prior to release.`}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                        <span>Available {formatToDDMMYYYY(movie.releaseDate)}</span>
                       </button>
                     ) : (
                       <button

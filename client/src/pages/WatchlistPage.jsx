@@ -8,6 +8,7 @@ import CinemaTicketStub from '../components/CinemaTicketStub';
 import Toast from '../components/Toast';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const STATUS_TABS = ['All', 'Planned to Watch', 'Currently Watching', 'Watched'];
 
@@ -55,6 +56,15 @@ const WatchlistPage = () => {
 
   // Handle status update
   const handleStatusChange = async (id, newStatus) => {
+    const movieItem = watchlist.find((item) => item._id === id);
+    if (movieItem && (newStatus === 'Watched' || newStatus === 'Currently Watching') && isMovieUnreleased(movieItem.releaseDate, movieItem.title)) {
+      setToast({
+        message: `Cannot mark "${movieItem.title}" as ${newStatus} prior to its official release date (${formatToDDMMYYYY(movieItem.releaseDate)}).`,
+        type: 'error',
+      });
+      return;
+    }
+
     try {
       await API.patch(`/watchlist/${id}`, { status: newStatus });
       setWatchlist((prev) =>

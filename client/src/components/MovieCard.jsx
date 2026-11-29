@@ -299,12 +299,20 @@ const MovieCard = ({
                 <div className="custom-status-menu">
                   {STATUS_OPTIONS.map((opt) => {
                     const isSelected = movie.status === opt.value;
+                    const isOptionDisabled = isUnreleased && (opt.value === 'Watched' || opt.value === 'Currently Watching');
+
                     return (
                       <div
                         key={opt.value}
                         className={`custom-status-option ${isSelected ? 'selected' : ''}`}
+                        style={{
+                          opacity: isOptionDisabled ? 0.35 : 1,
+                          cursor: isOptionDisabled ? 'not-allowed' : 'pointer',
+                        }}
+                        title={isOptionDisabled ? `Cannot mark as ${opt.value} prior to release (${formattedReleaseDate})` : opt.label}
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (isOptionDisabled) return;
                           if (onStatusChange) {
                             onStatusChange(movie._id, opt.value);
                           }
@@ -431,15 +439,47 @@ const MovieCard = ({
               </button>
             ) : (
               onAddToWatchlist && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  style={{ flex: 1 }}
-                  onClick={() => onAddToWatchlist(movie)}
-                  title="Add to personal watchlist"
-                >
-                  + Watchlist
-                </button>
+                isUnreleased ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{
+                      flex: 1,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px',
+                      fontSize: '0.78rem',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      borderColor: 'rgba(255, 255, 255, 0.16)',
+                      color: 'var(--text-muted)',
+                    }}
+                    onClick={() => {
+                      if (onOpenReminder) {
+                        onOpenReminder(movie);
+                      } else {
+                        onAddToWatchlist(movie);
+                      }
+                    }}
+                    title={`Releases on ${formattedReleaseDate}. Movies cannot be added to watchlist prior to release. Click to schedule reminder.`}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                    <span>Remind Me</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ flex: 1 }}
+                    onClick={() => onAddToWatchlist(movie)}
+                    title="Add to personal watchlist"
+                  >
+                    + Watchlist
+                  </button>
+                )
               )
             )}
           </div>
