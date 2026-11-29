@@ -2,12 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useNavigate, Link } from 'react-router-dom';
+import API from '../services/api';
 import Toast from '../components/Toast';
 import { sendAccountDeletionOTP } from '../services/emailService';
 
 const ProfilePage = () => {
   const { user, updateProfile, logout, deleteAccount } = useAuth();
   const { accent, setAccent, ACCENT_THEMES } = useTheme();
+  const [activeTab, setActiveTab] = useState('general'); // 'general' | 'glow' | 'security'
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [age, setAge] = useState(user?.age ? String(user.age) : '');
@@ -173,7 +175,6 @@ const ProfilePage = () => {
     setDeleteLoading(true);
 
     try {
-      // Request server-generated, time-expiring OTP stored securely on User record
       const { data } = await API.post('/auth/request-delete-otp');
       const code = data.otpCode;
       setGeneratedDeleteOtp(code);
@@ -214,7 +215,6 @@ const ProfilePage = () => {
     setDeleteLoading(true);
 
     try {
-      // Pass code to backend for server-side verification before deletion
       await deleteAccount(cleanCode);
       setShowDeleteModal(false);
       navigate('/');
@@ -225,466 +225,539 @@ const ProfilePage = () => {
   };
 
   return (
-    <div style={{ maxWidth: '540px', margin: '30px auto', padding: '0 16px' }}>
-      <div
-        style={{
-          background: 'var(--bg-card)',
-          borderRadius: 'var(--radius-lg)',
-          padding: '36px',
-          border: '1px solid var(--border-color)',
-          boxShadow: 'var(--shadow-card)',
-        }}
-      >
-        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-          {/* Avatar with Interactive Edit Pencil Icon */}
-          <div
-            style={{
-              position: 'relative',
-              width: '84px',
-              height: '84px',
-              margin: '0 auto 12px',
-            }}
-          >
-            {avatarPreview ? (
-              <img
-                src={avatarPreview}
-                alt={name || 'User Profile'}
+    <div className="profile-hub-container">
+      {/* Top Header Row */}
+      <div style={{ marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, margin: '0 0 4px 0', letterSpacing: '-0.5px' }}>
+            Account Hub
+          </h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0 }}>
+            Manage your personal profile, cinema glow theme, and account security
+          </p>
+        </div>
+        <Link to="/dashboard" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          <span>View Analytics</span>
+          <span>&rarr;</span>
+        </Link>
+      </div>
+
+      <div className="profile-hub-grid">
+        {/* Left Column: User Summary & Navigation Tabs */}
+        <aside className="profile-hub-sidebar">
+          {/* User Card */}
+          <div style={{ textAlign: 'center' }}>
+            <div
+              style={{
+                position: 'relative',
+                width: '84px',
+                height: '84px',
+                margin: '0 auto 12px',
+              }}
+            >
+              {avatarPreview ? (
+                <img
+                  src={avatarPreview}
+                  alt={name || 'User Profile'}
+                  style={{
+                    width: '84px',
+                    height: '84px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    border: '3px solid var(--accent-primary)',
+                    boxShadow: '0 4px 16px rgba(var(--accent-rgb), 0.35)',
+                    display: 'block',
+                  }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: '84px',
+                    height: '84px',
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, var(--accent-primary), rgba(var(--accent-rgb), 0.4))',
+                    color: '#fff',
+                    fontSize: '2.2rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: '3px solid rgba(var(--accent-rgb), 0.4)',
+                    boxShadow: '0 4px 16px rgba(var(--accent-rgb), 0.25)',
+                  }}
+                >
+                  {name ? name.charAt(0).toUpperCase() : 'U'}
+                </div>
+              )}
+
+              {/* Pencil Mark Button Overlay */}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
                 style={{
-                  width: '84px',
-                  height: '84px',
+                  position: 'absolute',
+                  bottom: '-2px',
+                  right: '-2px',
+                  width: '30px',
+                  height: '30px',
                   borderRadius: '50%',
-                  objectFit: 'cover',
-                  border: '3px solid var(--accent-primary)',
-                  boxShadow: '0 4px 16px rgba(var(--accent-rgb), 0.35)',
-                  display: 'block',
-                }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: '84px',
-                  height: '84px',
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, var(--accent-primary), rgba(var(--accent-rgb), 0.4))',
-                  color: '#fff',
-                  fontSize: '2.2rem',
-                  fontWeight: 700,
+                  background: 'var(--accent-primary)',
+                  border: '2px solid #121824',
+                  color: '#ffffff',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  border: '3px solid rgba(var(--accent-rgb), 0.4)',
-                  boxShadow: '0 4px 16px rgba(var(--accent-rgb), 0.25)',
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.6)',
+                  transition: 'transform 0.15s ease, background 0.15s ease',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.12)')}
+                onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+                title="Upload custom display picture"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                </svg>
+              </button>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png, image/jpeg, image/webp"
+                style={{ display: 'none' }}
+                onChange={handleImageSelect}
+              />
+            </div>
+
+            {avatarPreview ? (
+              <button
+                type="button"
+                onClick={handleRemoveAvatar}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  fontSize: '0.8rem',
+                  cursor: 'pointer',
+                  marginBottom: '8px',
+                  textDecoration: 'underline',
                 }}
               >
-                {name ? name.charAt(0).toUpperCase() : 'U'}
-              </div>
+                Remove photo
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-dim)',
+                  fontSize: '0.8rem',
+                  cursor: 'pointer',
+                  marginBottom: '8px',
+                  textDecoration: 'underline',
+                }}
+              >
+                Upload photo
+              </button>
             )}
 
-            {/* Pencil Mark Button Overlay */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              style={{
-                position: 'absolute',
-                bottom: '-2px',
-                right: '-2px',
-                width: '30px',
-                height: '30px',
-                borderRadius: '50%',
-                background: 'var(--accent-primary)',
-                border: '2px solid #121824',
-                color: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.6)',
-                transition: 'transform 0.15s ease, background 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.12)')}
-              onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-              title="Upload custom display picture"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff' }}>
+              {name || 'CineVerse User'}
+            </div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', wordBreak: 'break-all', marginTop: '2px' }}>
+              {email || user?.email}
+            </div>
+            <div style={{ marginTop: '8px' }}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.6px',
+                  color: 'var(--accent-primary)',
+                  background: 'rgba(var(--accent-rgb), 0.15)',
+                  border: '1px solid rgba(var(--accent-rgb), 0.35)',
+                  padding: '2px 10px',
+                  borderRadius: 'var(--radius-full)',
+                }}
               >
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                Verified Cinephile
+              </span>
+            </div>
+          </div>
+
+          <hr style={{ borderColor: 'var(--border-color)', margin: '4px 0' }} />
+
+          {/* Navigation Tab Buttons */}
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <button
+              type="button"
+              className={`profile-tab-btn ${activeTab === 'general' ? 'active' : ''}`}
+              onClick={() => setActiveTab('general')}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
               </svg>
+              <span>General Profile</span>
             </button>
 
-            {/* Hidden native file input */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png, image/jpeg, image/webp"
-              style={{ display: 'none' }}
-              onChange={handleImageSelect}
-            />
-          </div>
-
-          {avatarPreview ? (
             <button
               type="button"
-              onClick={handleRemoveAvatar}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-                marginBottom: '10px',
-                textDecoration: 'underline',
-              }}
+              className={`profile-tab-btn ${activeTab === 'glow' ? 'active' : ''}`}
+              onClick={() => setActiveTab('glow')}
             >
-              Remove photo
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="12" r="4" />
+                <line x1="12" y1="2" x2="12" y2="4" />
+                <line x1="12" y1="20" x2="12" y2="22" />
+                <line x1="2" y1="12" x2="4" y2="12" />
+                <line x1="20" y1="12" x2="22" y2="12" />
+              </svg>
+              <span>Cinema Glow Theme</span>
             </button>
-          ) : (
+
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-dim)',
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-                marginBottom: '10px',
-                textDecoration: 'underline',
-              }}
+              className={`profile-tab-btn ${activeTab === 'security' ? 'active' : ''}`}
+              onClick={() => setActiveTab('security')}
             >
-              Upload custom photo
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>Security & Access</span>
             </button>
-          )}
+          </nav>
 
-          <h1 style={{ fontSize: '1.8rem', fontWeight: 800 }}>Account Profile</h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Manage your personal credentials and preferences
-          </p>
-        </div>
+          <hr style={{ borderColor: 'var(--border-color)', margin: '4px 0' }} />
 
-        {error && <div className="alert alert-error">{error}</div>}
-
-        <form onSubmit={handleUpdate}>
-          <div className="form-group">
-            <label className="form-label">Full Name</label>
-            <input
-              type="text"
-              className="form-control"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Email Address</label>
-            <input
-              type="email"
-              className="form-control"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Age</label>
-            <input
-              type="number"
-              className="form-control"
-              min="1"
-              max="120"
-              placeholder="e.g. 21"
-              value={age}
-              onChange={(e) => setAge(e.target.value)}
-            />
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '4px', display: 'block' }}>
-              Used to filter age-appropriate movie recommendations (18+ restrictions apply under 18).
-            </span>
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: '100%', marginTop: '10px' }}
-            disabled={loading}
+          {/* Quick Ticket Stub Link */}
+          <Link
+            to="/watchlist?tab=Watched"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '12px 14px',
+              borderRadius: '10px',
+              background: 'linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(15, 21, 34, 0.95))',
+              border: '1px solid rgba(212, 175, 55, 0.35)',
+              color: '#f3e5ab',
+              textDecoration: 'none',
+              fontSize: '0.84rem',
+              fontWeight: 600,
+              transition: 'transform 0.2s ease',
+            }}
           >
-            {loading ? 'Saving Changes...' : 'Save Profile Changes'}
-          </button>
-        </form>
-
-        <hr style={{ borderColor: 'var(--border-color)', margin: '28px 0' }} />
-
-        {/* Collectible Cinema Passes Banner */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(15, 21, 34, 0.95))',
-            border: '1px solid rgba(212, 175, 55, 0.35)',
-            borderRadius: 'var(--radius-md)',
-            padding: '18px 20px',
-            marginBottom: '28px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '14px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '10px',
-                background: 'rgba(212, 175, 55, 0.15)',
-                border: '1px solid rgba(212, 175, 55, 0.4)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#f3e5ab',
-                flexShrink: 0,
-              }}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="2" y="2" width="20" height="20" rx="2" />
                 <line x1="7" y1="2" x2="7" y2="22" />
                 <line x1="17" y1="2" x2="17" y2="22" />
                 <line x1="2" y1="12" x2="22" y2="12" />
               </svg>
+              <span>Cinema Passes</span>
             </div>
-            <div>
-              <h4 style={{ color: '#f3e5ab', fontSize: '1rem', fontWeight: 700, margin: '0 0 4px 0' }}>
-                Collectible Cinema Passes
-              </h4>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', margin: 0 }}>
-                View, collect, and export high-resolution Admit One passes for all your watched screenings.
-              </p>
-            </div>
-          </div>
-
-          <Link
-            to="/watchlist?tab=Watched"
-            className="btn btn-secondary btn-sm"
-            style={{
-              borderColor: 'rgba(212, 175, 55, 0.5)',
-              color: '#f3e5ab',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <span>View Ticket Collection</span>
             <span>&rarr;</span>
           </Link>
-        </div>
+        </aside>
 
-        {/* Cinema Glow Accent Switcher Settings */}
-        <div style={{ marginBottom: '28px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div
-                style={{
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: '50%',
-                  background: 'var(--accent-primary)',
-                  boxShadow: 'var(--shadow-glow)',
-                }}
-              />
-              <h2 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>
-                Cinema Glow Accent
-              </h2>
+        {/* Right Column: Tab Content Panel */}
+        <main className="profile-hub-main">
+          {error && <div className="alert alert-error" style={{ marginBottom: '20px' }}>{error}</div>}
+
+          {/* TAB 1: GENERAL PROFILE */}
+          {activeTab === 'general' && (
+            <div>
+              <div style={{ marginBottom: '24px' }}>
+                <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 4px 0', color: '#ffffff' }}>
+                  Personal Credentials
+                </h2>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: 0 }}>
+                  Update your display name, contact email, and age classification
+                </p>
+              </div>
+
+              <form onSubmit={handleUpdate}>
+                <div className="form-group" style={{ marginBottom: '18px' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.9rem' }}>Full Name</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your Full Name"
+                    required
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: '18px' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.9rem' }}>Email Address</label>
+                  <input
+                    type="email"
+                    className="form-control"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    required
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: '24px' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.9rem' }}>Age</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    min="1"
+                    max="120"
+                    placeholder="e.g. 21"
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                  />
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '6px', display: 'block' }}>
+                    Used to filter age-appropriate movie recommendations (18+ restrictions apply under 18).
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    style={{ padding: '10px 28px', fontSize: '0.95rem' }}
+                    disabled={loading}
+                  >
+                    {loading ? 'Saving Changes...' : 'Save Profile Changes'}
+                  </button>
+                </div>
+              </form>
             </div>
-            <span
-              style={{
-                fontSize: '0.74rem',
-                color: 'var(--accent-primary)',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-              }}
-            >
-              Active: {ACCENT_THEMES.find((t) => t.id === accent)?.name || 'Cinema Crimson'}
-            </span>
-          </div>
+          )}
 
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', lineHeight: 1.5, marginBottom: '14px' }}>
-            Select your ambient neon glow theme. Buttons, glowing rings, badges, and scrollbars adapt immediately across CineVerse.
-          </p>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-              gap: '10px',
-            }}
-          >
-            {ACCENT_THEMES.map((theme) => {
-              const isSelected = accent === theme.id;
-
-              return (
-                <button
-                  key={theme.id}
-                  type="button"
-                  onClick={() => {
-                    setAccent(theme.id);
-                    setToast({
-                      message: `Cinema Glow updated to ${theme.name}!`,
-                      type: 'success',
-                    });
-                  }}
+          {/* TAB 2: CINEMA GLOW THEME */}
+          {activeTab === 'glow' && (
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '8px' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 4px 0', color: '#ffffff' }}>
+                    Cinema Glow Accent
+                  </h2>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: 0 }}>
+                    Select your ambient neon glow theme. Buttons, glowing rings, and accents update immediately.
+                  </p>
+                </div>
+                <span
                   style={{
-                    background: isSelected ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.02)',
-                    border: isSelected
-                      ? `2px solid ${theme.color}`
-                      : '1px solid var(--border-color)',
-                    borderRadius: '12px',
-                    padding: '12px 10px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '8px',
-                    cursor: 'pointer',
-                    boxShadow: isSelected ? `0 0 16px rgba(${theme.rgb}, 0.35)` : 'none',
-                    transition: 'all 0.2s ease',
-                    outline: 'none',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isSelected) {
-                      e.currentTarget.style.borderColor = `rgba(${theme.rgb}, 0.45)`;
-                      e.currentTarget.style.transform = 'translateY(-2px)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isSelected) {
-                      e.currentTarget.style.borderColor = 'var(--border-color)';
-                      e.currentTarget.style.transform = 'translateY(0)';
-                    }
+                    fontSize: '0.75rem',
+                    color: 'var(--accent-primary)',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    background: 'rgba(var(--accent-rgb), 0.15)',
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-full)',
+                    border: '1px solid rgba(var(--accent-rgb), 0.35)',
                   }}
                 >
-                  <div
-                    style={{
-                      width: '26px',
-                      height: '26px',
-                      borderRadius: '50%',
-                      background: theme.color,
-                      boxShadow: `0 0 12px ${theme.color}`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {isSelected && (
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#000000"
-                        strokeWidth="3.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    )}
-                  </div>
-                  <div style={{ textAlign: 'center' }}>
-                    <div
+                  Active: {ACCENT_THEMES.find((t) => t.id === accent)?.name || 'Cinema Crimson'}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                  gap: '14px',
+                  marginTop: '16px',
+                }}
+              >
+                {ACCENT_THEMES.map((theme) => {
+                  const isSelected = accent === theme.id;
+
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => {
+                        setAccent(theme.id);
+                        setToast({
+                          message: `Cinema Glow updated to ${theme.name}!`,
+                          type: 'success',
+                        });
+                      }}
                       style={{
-                        fontSize: '0.84rem',
-                        fontWeight: 700,
-                        color: isSelected ? theme.color : '#ffffff',
+                        background: isSelected ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.02)',
+                        border: isSelected
+                          ? `2px solid ${theme.color}`
+                          : '1px solid var(--border-color)',
+                        borderRadius: '14px',
+                        padding: '16px 12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '10px',
+                        cursor: 'pointer',
+                        boxShadow: isSelected ? `0 0 20px rgba(${theme.rgb}, 0.35)` : 'none',
+                        transition: 'all 0.2s ease',
+                        outline: 'none',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isSelected) {
+                          e.currentTarget.style.borderColor = `rgba(${theme.rgb}, 0.45)`;
+                          e.currentTarget.style.transform = 'translateY(-2px)';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isSelected) {
+                          e.currentTarget.style.borderColor = 'var(--border-color)';
+                          e.currentTarget.style.transform = 'translateY(0)';
+                        }
                       }}
                     >
-                      {theme.name}
-                    </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-                      {theme.description}
-                    </div>
+                      <div
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '50%',
+                          background: theme.color,
+                          boxShadow: `0 0 14px ${theme.color}`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {isSelected && (
+                          <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#000000"
+                            strokeWidth="3.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        )}
+                      </div>
+                      <div style={{ textAlign: 'center' }}>
+                        <div
+                          style={{
+                            fontSize: '0.88rem',
+                            fontWeight: 700,
+                            color: isSelected ? theme.color : '#ffffff',
+                          }}
+                        >
+                          {theme.name}
+                        </div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginTop: '2px' }}>
+                          {theme.description}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: SECURITY & DANGER ZONE */}
+          {activeTab === 'security' && (
+            <div>
+              <div style={{ marginBottom: '24px' }}>
+                <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 4px 0', color: '#ffffff' }}>
+                  Security & Danger Zone
+                </h2>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: 0 }}>
+                  Manage session access or permanently remove your account
+                </p>
+              </div>
+
+              {/* Sign Out Card */}
+              <div
+                style={{
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '18px 20px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '28px',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#ffffff' }}>Sign Out</div>
+                  <div style={{ color: 'var(--text-dim)', fontSize: '0.84rem', marginTop: '2px' }}>
+                    Safely log out of your CineVerse session on this browser
                   </div>
+                </div>
+                <button onClick={handleLogout} className="btn btn-outline btn-sm">
+                  Log Out
                 </button>
-              );
-            })}
-          </div>
-        </div>
+              </div>
 
-        <hr style={{ borderColor: 'var(--border-color)', margin: '28px 0' }} />
-
-        {/* Sign Out Option */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>Sign Out</div>
-            <div style={{ color: 'var(--text-dim)', fontSize: '0.85rem' }}>
-              Log out of CineVerse on this device
+              {/* Danger Zone: Delete Account */}
+              <div
+                style={{
+                  background: 'rgba(229, 9, 20, 0.05)',
+                  border: '1px solid rgba(229, 9, 20, 0.35)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '20px',
+                  display: 'flex',
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '16px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ flex: 1, minWidth: '220px' }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#ff4d4d', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                      <line x1="10" y1="11" x2="10" y2="17" />
+                      <line x1="14" y1="11" x2="14" y2="17" />
+                    </svg>
+                    Delete Account
+                  </div>
+                  <div style={{ color: 'var(--text-dim)', fontSize: '0.82rem', marginTop: '4px', lineHeight: 1.4 }}>
+                    Permanently delete your CineVerse account, watchlist, and scheduled reminders.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenDeleteModal}
+                  className="btn"
+                  style={{
+                    background: '#e50914',
+                    color: '#ffffff',
+                    border: 'none',
+                    padding: '9px 18px',
+                    fontSize: '0.88rem',
+                    fontWeight: 700,
+                    borderRadius: 'var(--radius-md)',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 10px rgba(229, 9, 20, 0.35)',
+                    transition: 'background 0.2s ease',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = '#b80710')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = '#e50914')}
+                >
+                  Delete Account
+                </button>
+              </div>
             </div>
-          </div>
-          <button onClick={handleLogout} className="btn btn-outline btn-sm">
-            Log Out
-          </button>
-        </div>
-
-        <hr style={{ borderColor: 'var(--border-color)', margin: '24px 0' }} />
-
-        {/* Danger Zone: Delete Account Option */}
-        <div
-          style={{
-            background: 'rgba(229, 9, 20, 0.05)',
-            border: '1px solid rgba(229, 9, 20, 0.35)',
-            borderRadius: 'var(--radius-md)',
-            padding: '18px 20px',
-            display: 'flex',
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '16px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ flex: 1, minWidth: '200px' }}>
-            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#ff4d4d', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                <line x1="10" y1="11" x2="10" y2="17" />
-                <line x1="14" y1="11" x2="14" y2="17" />
-              </svg>
-              Delete Account
-            </div>
-            <div style={{ color: 'var(--text-dim)', fontSize: '0.82rem', marginTop: '4px', lineHeight: 1.4 }}>
-              Permanently delete your CineVerse account, watchlist, and scheduled reminders.
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleOpenDeleteModal}
-            className="btn"
-            style={{
-              background: '#e50914',
-              color: '#ffffff',
-              border: 'none',
-              padding: '9px 18px',
-              fontSize: '0.88rem',
-              fontWeight: 700,
-              borderRadius: 'var(--radius-md)',
-              cursor: 'pointer',
-              boxShadow: '0 2px 10px rgba(229, 9, 20, 0.35)',
-              transition: 'background 0.2s ease',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = '#b80710')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = '#e50914')}
-          >
-            Delete Account
-          </button>
-        </div>
+          )}
+        </main>
       </div>
 
       {/* ============================================================ */}
