@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getMoviePrerequisites, createWatchJourney } from '../services/cinepathService';
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 import API from '../services/api';
 
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w300';
@@ -22,6 +23,15 @@ const CinePathWatchGuide = ({
   const [guideData, setGuideData] = useState(initialData);
   const [creatingJourney, setCreatingJourney] = useState(false);
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
+  const [openDropdownMovieId, setOpenDropdownMovieId] = useState(null);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    if (!openDropdownMovieId) return;
+    const handleOutsideClick = () => setOpenDropdownMovieId(null);
+    document.addEventListener('click', handleOutsideClick);
+    return () => document.removeEventListener('click', handleOutsideClick);
+  }, [openDropdownMovieId]);
 
   useEffect(() => {
     if (initialData) {
@@ -57,8 +67,15 @@ const CinePathWatchGuide = ({
     }
   }, [movieId]);
 
-  // Handle Quick Toggle of Watchlist Status for a prerequisite
-  const handleToggleWatchStatus = async (item) => {
+  // Handle setting watch status ('Watched' or 'Unwatched') from Cinema Glow dropdown
+  const handleStatusSelect = async (item, selectedOption) => {
+    setOpenDropdownMovieId(null);
+
+    const willBeWatched = selectedOption === 'Watched';
+    if (Boolean(item.isWatched) === willBeWatched) {
+      return;
+    }
+
     if (!isAuthenticated) {
       if (onNotification) {
         onNotification('Please log in to update your movie watch progress.', 'warning');
@@ -66,11 +83,21 @@ const CinePathWatchGuide = ({
       return;
     }
 
+    if (willBeWatched && isMovieUnreleased(item.releaseDate, item.title)) {
+      if (onNotification) {
+        onNotification(
+          `"${item.title}" has not been released yet (${formatToDDMMYYYY(item.releaseDate)}). It cannot be marked as Watched prior to release.`,
+          'warning'
+        );
+      }
+      return;
+    }
+
     try {
       setUpdatingStatusId(item.tmdbId);
-      const newStatus = item.isWatched ? 'Planned to Watch' : 'Watched';
+      const newStatus = willBeWatched ? 'Watched' : 'Planned to Watch';
 
-      // Call watchlist API to toggle status with both tmdbId and movieId
+      // Call watchlist API to update status with both tmdbId and movieId
       await API.post('/watchlist', {
         tmdbId: item.tmdbId,
         movieId: item.tmdbId,
@@ -84,9 +111,9 @@ const CinePathWatchGuide = ({
 
       if (onNotification) {
         onNotification(
-          newStatus === 'Watched'
+          willBeWatched
             ? `Marked "${item.title}" as Watched.`
-            : `Marked "${item.title}" as Yet to Watch.`,
+            : `Marked "${item.title}" as Unwatched.`,
           'success'
         );
       }
@@ -95,7 +122,9 @@ const CinePathWatchGuide = ({
       setGuideData((prev) => {
         if (!prev || !prev.prerequisites) return prev;
         const updated = prev.prerequisites.map((p) =>
-          p.tmdbId === item.tmdbId ? { ...p, isWatched: newStatus === 'Watched', userStatus: newStatus } : p
+          p.tmdbId === item.tmdbId
+            ? { ...p, isWatched: willBeWatched, userStatus: newStatus }
+            : p
         );
         const watchedCount = updated.filter((p) => p.isWatched).length;
         const totalCount = updated.length;
@@ -108,6 +137,7 @@ const CinePathWatchGuide = ({
             watchedCount,
             totalCount,
             percent,
+            percentage: percent,
             isComplete: watchedCount === totalCount,
           },
         };
@@ -295,46 +325,139 @@ const CinePathWatchGuide = ({
                 )}
               </div>
 
-              {/* Status and Action */}
+              {/* Single Cinema Glow Unified Status Dropdown */}
               <div className="cinepath-item-status-col">
-                {item.isWatched ? (
-                  <div className="cinepath-status-pill watched">
+                <div className="cinepath-status-dropdown-wrap">
+                  <button
+                    type="button"
+                    className={`cinepath-dropdown-trigger ${item.isWatched ? 'watched' : 'unwatched'}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenDropdownMovieId(openDropdownMovieId === item.tmdbId ? null : item.tmdbId);
+                    }}
+                    disabled={updatingStatusId === item.tmdbId}
+                    title={item.isWatched ? 'Status: Watched (Click to change)' : 'Status: Unwatched (Click to change)'}
+                  >
+                    <span
+                      className="cinepath-dropdown-dot"
+                      style={{
+                        backgroundColor: item.isWatched ? '#10b981' : '#94a3b8',
+                        boxShadow: item.isWatched ? '0 0 8px rgba(16, 185, 129, 0.7)' : 'none',
+                      }}
+                    />
+                    <span className="cinepath-dropdown-label">
+                      {updatingStatusId === item.tmdbId
+                        ? 'Updating...'
+                        : item.isWatched
+                        ? 'Watched'
+                        : 'Unwatched'}
+                    </span>
                     <svg
-                      width="14"
-                      height="14"
+                      width="12"
+                      height="12"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="2.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
+                      className="cinepath-dropdown-chevron"
+                      style={{
+                        transform: openDropdownMovieId === item.tmdbId ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s ease',
+                      }}
                     >
-                      <polyline points="20 6 9 17 4 12" />
+                      <polyline points="6 9 12 15 18 9" />
                     </svg>
-                    <span>Watched</span>
-                  </div>
-                ) : (
-                  <div className="cinepath-status-pill yet-to-watch">
-                    <span className="cinepath-status-dot" />
-                    <span>Yet to Watch</span>
-                  </div>
-                )}
+                  </button>
 
-                <button
-                  type="button"
-                  className="cinepath-quick-toggle-btn"
-                  onClick={() => handleToggleWatchStatus(item)}
-                  disabled={updatingStatusId === item.tmdbId}
-                  title={item.isWatched ? 'Mark as Yet to Watch' : 'Mark as Watched'}
-                >
-                  {updatingStatusId === item.tmdbId ? (
-                    'Updating...'
-                  ) : item.isWatched ? (
-                    'Set Unwatched'
-                  ) : (
-                    'Mark Watched'
+                  {openDropdownMovieId === item.tmdbId && (
+                    <div className="cinepath-dropdown-popover" onClick={(e) => e.stopPropagation()}>
+                      {/* Option 1: Watched */}
+                      <div
+                        className={`cinepath-dropdown-item ${item.isWatched ? 'selected' : ''}`}
+                        onClick={() => {
+                          const isUnreleased = isMovieUnreleased(item.releaseDate, item.title);
+                          if (isUnreleased) {
+                            if (onNotification) {
+                              onNotification(
+                                `"${item.title}" has not been released yet (${formatToDDMMYYYY(item.releaseDate)}). It cannot be marked as Watched prior to release.`,
+                                'warning'
+                              );
+                            }
+                            return;
+                          }
+                          handleStatusSelect(item, 'Watched');
+                        }}
+                        style={{
+                          opacity: isMovieUnreleased(item.releaseDate, item.title) ? 0.35 : 1,
+                          cursor: isMovieUnreleased(item.releaseDate, item.title) ? 'not-allowed' : 'pointer',
+                        }}
+                        title={
+                          isMovieUnreleased(item.releaseDate, item.title)
+                            ? `Cannot mark as Watched prior to official release (${formatToDDMMYYYY(item.releaseDate)})`
+                            : 'Set as Watched'
+                        }
+                      >
+                        <div className="cinepath-dropdown-item-left">
+                          <span
+                            className="cinepath-dropdown-dot"
+                            style={{
+                              backgroundColor: '#10b981',
+                              boxShadow: '0 0 6px rgba(16, 185, 129, 0.6)',
+                            }}
+                          />
+                          <span>Watched</span>
+                        </div>
+                        {item.isWatched && (
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="var(--accent-primary)"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        )}
+                      </div>
+
+                      {/* Option 2: Unwatched */}
+                      <div
+                        className={`cinepath-dropdown-item ${!item.isWatched ? 'selected' : ''}`}
+                        onClick={() => handleStatusSelect(item, 'Unwatched')}
+                        title="Set as Unwatched"
+                      >
+                        <div className="cinepath-dropdown-item-left">
+                          <span
+                            className="cinepath-dropdown-dot"
+                            style={{
+                              backgroundColor: '#94a3b8',
+                            }}
+                          />
+                          <span>Unwatched</span>
+                        </div>
+                        {!item.isWatched && (
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="var(--accent-primary)"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        )}
+                      </div>
+                    </div>
                   )}
-                </button>
+                </div>
               </div>
             </div>
           );
