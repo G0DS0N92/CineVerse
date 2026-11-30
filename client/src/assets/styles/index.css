@@ -197,8 +197,8 @@ a {
 .main-content {
   flex: 1;
   padding: 24px 0 60px;
-  max-width: 1360px;
-  width: 86%;
+  max-width: 1720px;
+  width: 94%;
   margin: 0 auto;
 }
 
@@ -218,8 +218,8 @@ a {
 }
 
 .navbar-container {
-  max-width: 1400px;
-  width: 90%;
+  max-width: 1720px;
+  width: 94%;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -452,16 +452,9 @@ a {
    ======================================================== */
 .movies-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px;
   margin-top: 24px;
-}
-
-@media (max-width: 1200px) {
-  .movies-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-  }
 }
 
 @media (max-width: 800px) {
@@ -1103,8 +1096,8 @@ select.form-control option {
 }
 
 .footer-container-modern {
-  max-width: 1360px;
-  width: 86%;
+  max-width: 1720px;
+  width: 94%;
   margin: 0 auto;
 }
 
@@ -1233,8 +1226,8 @@ select.form-control option {
 }
 
 .footer-container {
-  max-width: 1360px;
-  width: 86%;
+  max-width: 1720px;
+  width: 94%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -1544,14 +1537,14 @@ select.form-control option {
 .hero-showcase-container {
   position: relative;
   width: 100%;
-  min-height: 390px;
-  height: 410px;
-  max-height: 430px;
-  border-radius: 16px;
+  min-height: 420px;
+  height: clamp(420px, 28vw, 490px);
+  max-height: 520px;
+  border-radius: 20px;
   overflow: hidden;
   background: #080c14;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  margin-bottom: 22px;
+  margin-bottom: 24px;
   display: flex;
   align-items: center;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -1594,8 +1587,8 @@ select.form-control option {
 .hero-content-left {
   position: relative;
   z-index: 2;
-  max-width: 580px;
-  padding: 30px 24px 30px 68px;
+  max-width: 660px;
+  padding: 34px 28px 34px 72px;
   display: flex;
   flex-direction: column;
 }
@@ -1647,10 +1640,10 @@ select.form-control option {
 
 .hero-description {
   color: #cbd5e1;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   line-height: 1.62;
   margin-bottom: 22px;
-  max-width: 530px;
+  max-width: 620px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -1817,8 +1810,8 @@ select.form-control option {
 .feature-cards-grid-modern {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-  margin-bottom: 28px;
+  gap: 14px;
+  margin-bottom: 30px;
   width: 100%;
 }
 
@@ -1931,7 +1924,7 @@ select.form-control option {
 .home-movies-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
   width: 100%;
 }
 
@@ -2056,14 +2049,14 @@ select.form-control option {
   position: relative;
   display: flex;
   align-items: center;
-  margin: 0 8px;
-  flex: 0 1 220px;
+  margin: 0 12px;
+  flex: 0 1 260px;
   min-width: 140px;
   transition: flex 0.25s ease;
 }
 
 .nav-search-wrap:focus-within {
-  flex: 0 1 280px;
+  flex: 0 1 340px;
 }
 
 .nav-search-icon {
@@ -4178,7 +4171,8 @@ select.form-control option {
    FEATURE 2: MOVIE NIGHT GROUP VOTING LOBBY
    ======================================================== */
 .lobby-hub-page {
-  max-width: 1080px;
+  max-width: 1320px;
+  width: 100%;
   margin: 0 auto;
   padding: 10px 0 40px 0;
 }
@@ -4427,7 +4421,8 @@ select.form-control option {
 
 /* Active Room Styles */
 .active-lobby-page {
-  max-width: 1100px;
+  max-width: 1320px;
+  width: 100%;
   margin: 0 auto;
   padding: 10px 0 40px 0;
 }
@@ -6187,9 +6182,10 @@ select.form-control option {
    ========================================================================== */
 
 .collections-page-container {
-  max-width: 1320px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 36px 24px 60px 24px;
+  padding: 10px 0 60px 0;
 }
 
 .collections-header-row {
@@ -6917,7 +6913,8 @@ select.form-control option {
    ========================================================================== */
 
 .collection-detail-page {
-  max-width: 1280px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
   padding-bottom: 60px;
 }
@@ -7545,7 +7542,8 @@ select.form-control option {
    ========================================================================== */
 
 .shared-collection-page {
-  max-width: 1280px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
   padding-bottom: 60px;
 }
