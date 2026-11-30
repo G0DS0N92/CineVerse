@@ -6,7 +6,7 @@ import Toast from '../components/Toast';
 import ReminderModal from '../components/ReminderModal';
 import { useAuth } from '../context/AuthContext';
 import { resolveMovieGenres } from '../utils/genreMap';
-import { isMovieUnreleased } from '../utils/releaseDateUtils';
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 
@@ -21,7 +21,7 @@ const DEFAULT_UPCOMING_SLIDES = [
     tagline: 'A Multiverse on a collision course.',
     overview:
       "Beloved heroes from three distinct universes are set on a deadly collision course against Doctor Doom and face an existential threat unlike anything they've ever encountered.",
-    vote_average: 8.8,
+    vote_average: 0,
     genres: ['Action', 'Adventure', 'Sci-Fi'],
   },
   {
@@ -33,7 +33,7 @@ const DEFAULT_UPCOMING_SLIDES = [
     tagline: 'The Holy War unfolds across the stars.',
     overview:
       'Paul Atreides faces the galactic fallout of the Holy War as he grapples with the terrifying destiny of his prescience and the fate of the known universe.',
-    vote_average: 8.7,
+    vote_average: 0,
     genres: ['Sci-Fi', 'Adventure', 'Drama'],
   },
   {
@@ -45,7 +45,7 @@ const DEFAULT_UPCOMING_SLIDES = [
     tagline: 'The collapse of reality.',
     overview:
       'The ultimate culmination of the Multiverse Saga where realities clash and heroes from across all time fight for the survival of the cosmos.',
-    vote_average: 8.9,
+    vote_average: 0,
     genres: ['Action', 'Sci-Fi'],
   },
   {
@@ -57,7 +57,7 @@ const DEFAULT_UPCOMING_SLIDES = [
     tagline: 'The game enters reality.',
     overview:
       "The perils of Jumanji escape the jungle into the modern world, forcing unexpected heroes to team up and survive the game's deadliest levels.",
-    vote_average: 7.9,
+    vote_average: 0,
     genres: ['Adventure', 'Comedy', 'Fantasy'],
   },
 ];
@@ -74,19 +74,6 @@ const HomePage = () => {
   const [toast, setToast] = useState(null);
   const [watchlistIds, setWatchlistIds] = useState(new Set());
   const [selectedMovieForReminder, setSelectedMovieForReminder] = useState(null);
-
-  // Helper: Format release date strictly to DD/MM/YYYY
-  const formatToDDMMYYYY = (dateStr) => {
-    if (!dateStr) return 'TBA';
-    if (dateStr.includes('/')) return dateStr;
-    const clean = dateStr.split('T')[0];
-    const parts = clean.split('-');
-    if (parts.length === 3) {
-      const [year, month, day] = parts;
-      return `${day}/${month}/${year}`;
-    }
-    return dateStr;
-  };
 
   // Helper: Stylize movie titles with highlighted subtitles
   const renderMovieTitle = (title) => {
@@ -199,7 +186,7 @@ const HomePage = () => {
 
     if (isMovieUnreleased(movie.release_date, movie.title)) {
       setToast({
-        message: `"${movie.title}" has not been released yet (Release date: ${movie.release_date}). Movies can only be added to your watchlist on or after their official release date. You can schedule a premiere reminder instead!`,
+        message: `"${movie.title}" has not been released yet (Release date: ${formatToDDMMYYYY(movie.release_date, movie.title)}). Movies can only be added to your watchlist on or after their official release date. You can schedule a premiere reminder instead!`,
         type: 'info',
       });
       setSelectedMovieForReminder(movie);
@@ -352,7 +339,7 @@ const HomePage = () => {
               <line x1="8" y1="2" x2="8" y2="6" />
               <line x1="3" y1="10" x2="21" y2="10" />
             </svg>
-            <span>Upcoming Premiere • {activeSlide.release_date}</span>
+            <span>Upcoming Premiere • {formatToDDMMYYYY(activeSlide.release_date, activeSlide.title)}</span>
           </div>
 
           {/* Real Movie Title */}
@@ -367,13 +354,29 @@ const HomePage = () => {
             ) : (
               <>
                 <span>In Theaters:</span>
-                <strong style={{ color: '#ffffff' }}>{activeSlide.release_date}</strong>
-                {activeSlide.vote_average > 0 && (
+                <strong style={{ color: '#ffffff' }}>{formatToDDMMYYYY(activeSlide.release_date, activeSlide.title)}</strong>
+                {!isMovieUnreleased(activeSlide.release_date, activeSlide.title) && activeSlide.vote_average > 0 ? (
                   <span style={{ color: 'var(--accent-gold)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                     </svg>
                     <span>{Number(activeSlide.vote_average).toFixed(1)}</span>
+                  </span>
+                ) : (
+                  <span
+                    style={{
+                      background: 'rgba(var(--accent-rgb), 0.2)',
+                      color: 'var(--accent-primary)',
+                      border: '1px solid rgba(var(--accent-rgb), 0.45)',
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.5px',
+                      marginLeft: '6px',
+                    }}
+                  >
+                    Anticipated
                   </span>
                 )}
               </>
@@ -437,12 +440,12 @@ const HomePage = () => {
                 className="hero-btn-secondary"
                 onClick={() => {
                   setToast({
-                    message: `"${activeSlide.title}" releases on ${activeSlide.release_date}. Movies can only be added to your watchlist on or after release date.`,
+                    message: `"${activeSlide.title}" releases on ${formatToDDMMYYYY(activeSlide.release_date, activeSlide.title)}. Movies can only be added to your watchlist on or after release date.`,
                     type: 'info',
                   });
                   handleOpenReminder(activeSlide);
                 }}
-                title={`Releases on ${activeSlide.release_date}. Cannot add to watchlist prior to release. Click to schedule reminder.`}
+                title={`Releases on ${formatToDDMMYYYY(activeSlide.release_date, activeSlide.title)}. Cannot add to watchlist prior to release. Click to schedule reminder.`}
                 style={{
                   opacity: 0.85,
                   display: 'inline-flex',
@@ -454,7 +457,7 @@ const HomePage = () => {
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
-                <span>Releases {activeSlide.release_date}</span>
+                <span>Releases {formatToDDMMYYYY(activeSlide.release_date, activeSlide.title)}</span>
               </button>
             ) : (
               <button

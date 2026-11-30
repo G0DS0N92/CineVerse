@@ -1,13 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CustomDatePicker from './CustomDatePicker';
-
-const formatDDMMYYYY = (dateStr) => {
-  if (!dateStr) return '';
-  const clean = dateStr.split('T')[0];
-  const parts = clean.split('-');
-  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  return dateStr;
-};
+import { isMovieUnreleased, parseDateToYMD, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
   const [reminderDate, setReminderDate] = useState('');
@@ -15,13 +8,25 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
   const [notes, setNotes] = useState('');
   const textareaRef = useRef(null);
 
+  const movieTitle = movie?.title || movie?.name || 'Movie';
+  const rawReleaseDate = movie?.releaseDate || movie?.release_date || '';
+  const isUnreleased = isMovieUnreleased(rawReleaseDate, movieTitle);
+  const minAllowedDate = isUnreleased
+    ? parseDateToYMD(rawReleaseDate, movieTitle)
+    : new Date().toISOString().split('T')[0];
+
   useEffect(() => {
     if (movie) {
-      setReminderDate(movie.reminderDate || new Date().toISOString().split('T')[0]);
+      const existingDate = movie.reminderDate;
+      if (existingDate && (!isUnreleased || existingDate >= minAllowedDate)) {
+        setReminderDate(existingDate);
+      } else {
+        setReminderDate(minAllowedDate);
+      }
       setReminderTime(movie.reminderTime || '20:00');
       setNotes(movie.notes || '');
     }
-  }, [movie]);
+  }, [movie, isUnreleased, minAllowedDate]);
 
   // Auto-expand textarea on content change
   useEffect(() => {
@@ -41,12 +46,17 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
 
   if (!isOpen || !movie) return null;
 
-  const movieTitle = movie.title || movie.name || 'Movie';
-
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!reminderDate) {
       alert('Please select a reminder date from the calendar');
+      return;
+    }
+
+    if (isUnreleased && reminderDate < minAllowedDate) {
+      alert(
+        `Reminders cannot be scheduled before the official theatrical premiere date (${formatToDDMMYYYY(rawReleaseDate, movieTitle)}). Please select a date on or after the movie release.`
+      );
       return;
     }
 
@@ -83,6 +93,26 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
           <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
             Set a reminder for <strong style={{ color: 'var(--text-main)' }}>{movieTitle}</strong>
           </p>
+          {isUnreleased && (
+            <div
+              style={{
+                marginTop: '8px',
+                padding: '6px 12px',
+                borderRadius: '6px',
+                background: 'rgba(var(--accent-rgb), 0.12)',
+                border: '1px solid rgba(var(--accent-rgb), 0.35)',
+                fontSize: '0.82rem',
+                color: 'var(--accent-primary)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <span>Theatrical Premiere:</span>
+              <strong>{formatToDDMMYYYY(rawReleaseDate, movieTitle)}</strong>
+              <span style={{ color: 'var(--text-muted)' }}>• Dates before premiere are locked</span>
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -103,7 +133,7 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
                 </label>
                 {reminderDate && (
                   <span className="selected-date-badge">
-                    {formatDDMMYYYY(reminderDate)}
+                    {formatToDDMMYYYY(reminderDate, movieTitle)}
                   </span>
                 )}
               </div>
@@ -111,6 +141,7 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
               <CustomDatePicker
                 selectedDate={reminderDate}
                 onDateSelect={(d) => setReminderDate(d)}
+                minDate={minAllowedDate}
               />
             </div>
 
@@ -125,7 +156,7 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
               }}
             >
               <div>
-                {/* Time Selector (Quick preset buttons removed as requested) */}
+                {/* Time Selector */}
                 <div className="form-group" style={{ marginBottom: '16px' }}>
                   <label className="form-label">Reminder Time</label>
                   <input

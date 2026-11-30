@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const Watchlist = require('../models/Watchlist');
 const Collection = require('../models/Collection');
 const User = require('../models/User');
-const { isMovieUnreleased, formatToDDMMYYYY } = require('../utils/releaseDateUtils');
+const { isMovieUnreleased, formatToDDMMYYYY, parseDateToYMD } = require('../utils/releaseDateUtils');
 
 const TMDB_GENRES = {
   28: 'Action',
@@ -136,11 +136,24 @@ const addToWatchlist = async (req, res, next) => {
     // Unreleased movie rule: Movies that have not yet been released can only be added to watchlist
     // on or after their official release date.
     if (!reminderDate && isMovieUnreleased(releaseDate, title)) {
-      const formattedRelease = formatToDDMMYYYY(releaseDate);
+      const formattedRelease = formatToDDMMYYYY(releaseDate, title);
       return res.status(400).json({
         success: false,
         message: `"${title}" has not been released yet (Release date: ${formattedRelease}). Movies can only be added to your watchlist on or after their official release date. Please schedule a premiere reminder instead!`,
       });
+    }
+
+    // Unreleased movie reminder rule: Reminders cannot be set before the official theatrical release date
+    if (reminderDate && isMovieUnreleased(releaseDate, title)) {
+      const releaseYMD = parseDateToYMD(releaseDate, title);
+      const cleanReminder = String(reminderDate).split('T')[0];
+      if (releaseYMD && cleanReminder < releaseYMD) {
+        const formattedRelease = formatToDDMMYYYY(releaseDate, title);
+        return res.status(400).json({
+          success: false,
+          message: `Reminders for "${title}" cannot be scheduled before the official theatrical release date (${formattedRelease}). Please choose a date on or after the premiere.`,
+        });
+      }
     }
 
     // Check if already in watchlist
@@ -157,6 +170,19 @@ const addToWatchlist = async (req, res, next) => {
 
       // If user is adding/updating a reminder on a movie already in their watchlist
       if (reminderDate !== undefined && reminderDate !== '') {
+        const targetRelease = existing.releaseDate || releaseDate;
+        const targetTitle = existing.title || title;
+        if (isMovieUnreleased(targetRelease, targetTitle)) {
+          const releaseYMD = parseDateToYMD(targetRelease, targetTitle);
+          const cleanReminder = String(reminderDate).split('T')[0];
+          if (releaseYMD && cleanReminder < releaseYMD) {
+            const formattedRelease = formatToDDMMYYYY(targetRelease, targetTitle);
+            return res.status(400).json({
+              success: false,
+              message: `Reminders for "${targetTitle}" cannot be scheduled before the official theatrical release date (${formattedRelease}). Please choose a date on or after the premiere.`,
+            });
+          }
+        }
         existing.reminderDate = reminderDate;
         existing.reminderTime = reminderTime || '20:00';
         existing.reminderStatus = 'pending';
@@ -257,11 +283,24 @@ const updateWatchlistItem = async (req, res, next) => {
 
     // Unreleased movie rule: Cannot mark an unreleased movie as Watched or Currently Watching
     if (status && (status === 'Watched' || status === 'Currently Watching') && isMovieUnreleased(item.releaseDate, item.title)) {
-      const formattedRelease = formatToDDMMYYYY(item.releaseDate);
+      const formattedRelease = formatToDDMMYYYY(item.releaseDate, item.title);
       return res.status(400).json({
         success: false,
         message: `Cannot mark "${item.title}" as ${status} because it has not been released yet (Release date: ${formattedRelease}).`,
       });
+    }
+
+    // Unreleased movie reminder rule: Cannot schedule a reminder before official theatrical release date
+    if (reminderDate && isMovieUnreleased(item.releaseDate, item.title)) {
+      const releaseYMD = parseDateToYMD(item.releaseDate, item.title);
+      const cleanReminder = String(reminderDate).split('T')[0];
+      if (releaseYMD && cleanReminder < releaseYMD) {
+        const formattedRelease = formatToDDMMYYYY(item.releaseDate, item.title);
+        return res.status(400).json({
+          success: false,
+          message: `Reminders for "${item.title}" cannot be scheduled before the official theatrical release date (${formattedRelease}). Please choose a date on or after the premiere.`,
+        });
+      }
     }
 
     if (status !== undefined) item.status = status;
