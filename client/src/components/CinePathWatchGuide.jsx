@@ -263,8 +263,17 @@ const CinePathWatchGuide = ({
         </div>
       </div>
 
+      {/* Focus Backdrop Overlay when dropdown is open */}
+      {openDropdownMovieId && (
+        <div
+          className="cinepath-dropdown-backdrop"
+          onClick={() => setOpenDropdownMovieId(null)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Prerequisite Movie Cards List */}
-      <div className="cinepath-prerequisites-list">
+      <div className={`cinepath-prerequisites-list ${openDropdownMovieId ? 'has-dropdown-open' : ''}`}>
         {prerequisites.map((item, index) => {
           const typeClass =
             item.type === 'essential'
@@ -277,10 +286,14 @@ const CinePathWatchGuide = ({
             ? `${TMDB_POSTER_BASE}${item.posterPath}`
             : '/placeholder-poster.png';
 
+          const isDropdownActive = openDropdownMovieId === item.tmdbId;
+
           return (
             <div
               key={item.tmdbId}
-              className={`cinepath-item-card ${item.isWatched ? 'is-watched' : ''}`}
+              className={`cinepath-item-card ${typeClass} ${
+                item.isWatched ? 'is-watched' : ''
+              } ${isDropdownActive ? 'dropdown-active' : ''}`}
             >
               {/* Order index */}
               <div className="cinepath-order-num">

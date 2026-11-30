@@ -701,7 +701,7 @@ const CollectionDetailPage = () => {
                   key={movie.tmdbId}
                   className={`collection-movie-row ${isWatched ? 'watched' : ''} ${
                     draggedIndex === index ? 'dragging' : ''
-                  }`}
+                  } ${openStatusDropdownId === movie.tmdbId ? 'dropdown-active' : ''}`}
                   draggable
                   onDragStart={(e) => handleDragStart(e, index)}
                   onDragOver={(e) => handleDragOver(e, index)}
