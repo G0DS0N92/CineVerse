@@ -47,6 +47,18 @@ app.use(async (req, res, next) => {
   }
 });
 
+// High-Performance HTTP Cache Headers: Enable edge and browser caching for public movie catalog
+app.use((req, res, next) => {
+  if (req.method === 'GET') {
+    if (req.path.startsWith('/api/movies') || req.path.startsWith('/api/cinepath')) {
+      res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+    } else {
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+  }
+  next();
+});
+
 // Health Check Route
 app.get('/api/health', (req, res) => {
   res.status(200).json({

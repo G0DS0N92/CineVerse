@@ -1042,7 +1042,13 @@ const CollectionDetailPage = () => {
 
                   return (
                     <div key={m.id} className="search-result-row">
-                      <img src={posterUrl} alt={m.title} className="search-result-poster" />
+                      <img
+                        src={posterUrl}
+                        alt={m.title}
+                        className="search-result-poster"
+                        loading="lazy"
+                        decoding="async"
+                      />
                       <div className="search-result-info">
                         <h4>{m.title}</h4>
                         <span className="search-result-year">

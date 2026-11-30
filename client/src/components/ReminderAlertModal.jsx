@@ -52,7 +52,13 @@ const ReminderAlertModal = ({ reminder, onWatchNow, onSnooze, onDismiss, onClose
         <div className="reminder-alert-body">
           <div className="reminder-alert-poster-wrap">
             {posterUrl ? (
-              <img src={posterUrl} alt={title} className="reminder-alert-poster-img" />
+              <img
+                src={posterUrl}
+                alt={title}
+                className="reminder-alert-poster-img"
+                loading="lazy"
+                decoding="async"
+              />
             ) : (
               <div
                 style={{

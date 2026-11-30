@@ -70,53 +70,70 @@ const MovieDetailPage = () => {
       setProvidersLoading(true);
       setCinepathLoading(true);
       try {
-        const [detailsRes, videosRes, providersRes, creditsRes, recsRes, cinepathRes] = await Promise.allSettled([
+        // Fast-path: Aggregated single-roundtrip movie details + CinePath
+        const [detailsRes, cinepathRes] = await Promise.allSettled([
           API.get(`/movies/${id}`),
-          API.get(`/movies/${id}/videos`),
-          API.get(`/movies/${id}/watch-providers`),
-          API.get(`/movies/${id}/credits`),
-          API.get(`/movies/${id}/recommendations`),
           API.get(`/cinepath/${id}`),
         ]);
 
         if (detailsRes.status === 'fulfilled' && detailsRes.value.data.success) {
-          setMovie(detailsRes.value.data.data);
+          const movieData = detailsRes.value.data.data;
+          setMovie(movieData);
+
+          // Populate aggregated sub-resources instantly from the parent payload (0ms waterfall)
+          if (movieData.creditsData) {
+            setCredits(movieData.creditsData);
+          }
+          if (movieData.videosData && movieData.videosData.length > 0) {
+            setTrailerKey(movieData.videosData[0].key);
+          } else {
+            setTrailerKey(null);
+          }
+          if (movieData.recommendationsData) {
+            setRecommendations(movieData.recommendationsData);
+          }
+          if (movieData.watchProvidersData) {
+            const allResults = movieData.watchProvidersData.results || {};
+            setWatchProviders(allResults);
+            if (!allResults.IN && allResults.US) {
+              setSelectedCountry('US');
+            }
+            setProvidersLoading(false);
+          }
+
+          // Fallback only if server response lacked aggregated fields
+          if (!movieData.creditsData || !movieData.watchProvidersData) {
+            const [videosRes, providersRes, creditsRes, recsRes] = await Promise.allSettled([
+              API.get(`/movies/${id}/videos`),
+              API.get(`/movies/${id}/watch-providers`),
+              API.get(`/movies/${id}/credits`),
+              API.get(`/movies/${id}/recommendations`),
+            ]);
+
+            if (videosRes.status === 'fulfilled' && videosRes.value.data.success) {
+              const videos = videosRes.value.data.data || [];
+              setTrailerKey(videos.length > 0 ? videos[0].key : null);
+            }
+            if (providersRes.status === 'fulfilled' && providersRes.value.data.success) {
+              const allResults = providersRes.value.data.data?.results || {};
+              setWatchProviders(allResults);
+              if (!allResults.IN && allResults.US) {
+                setSelectedCountry('US');
+              }
+            }
+            if (creditsRes.status === 'fulfilled' && creditsRes.value.data.success) {
+              setCredits(creditsRes.value.data.data);
+            }
+            if (recsRes.status === 'fulfilled' && recsRes.value.data.success) {
+              setRecommendations(recsRes.value.data.data || []);
+            }
+          }
         }
 
         if (cinepathRes.status === 'fulfilled' && cinepathRes.value.data.success) {
           setCinepathData(cinepathRes.value.data.data);
         } else {
           setCinepathData(null);
-        }
-
-        if (videosRes.status === 'fulfilled' && videosRes.value.data.success) {
-          const videos = videosRes.value.data.data || [];
-          if (videos.length > 0) {
-            setTrailerKey(videos[0].key);
-          } else {
-            setTrailerKey(null);
-          }
-        }
-
-        if (providersRes.status === 'fulfilled' && providersRes.value.data.success) {
-          const allResults = providersRes.value.data.data?.results || {};
-          setWatchProviders(allResults);
-          // If IN has no providers but US does, default selectedCountry to US
-          if (!allResults.IN && allResults.US) {
-            setSelectedCountry('US');
-          }
-        }
-
-        if (creditsRes.status === 'fulfilled' && creditsRes.value.data.success) {
-          setCredits(creditsRes.value.data.data);
-        } else {
-          setCredits({ cast: [], directors: [], director: null });
-        }
-
-        if (recsRes.status === 'fulfilled' && recsRes.value.data.success) {
-          setRecommendations(recsRes.value.data.data || []);
-        } else {
-          setRecommendations([]);
         }
       } catch (err) {
         console.error('Error fetching movie data', err);
@@ -386,7 +403,12 @@ const MovieDetailPage = () => {
             }}
           >
             {posterUrl ? (
-              <img src={posterUrl} alt={movie.title} style={{ width: '100%', display: 'block' }} />
+              <img
+                src={posterUrl}
+                alt={movie.title}
+                decoding="async"
+                style={{ width: '100%', display: 'block' }}
+              />
             ) : (
               <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-dim)' }}>
                 No Poster

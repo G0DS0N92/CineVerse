@@ -220,9 +220,15 @@ const searchMovies = async (query, page = 1) => {
 };
 
 const getMovieDetails = async (movieId) => {
-  const data = await fetchFromTMDB(`/movie/${movieId}`, {
-    append_to_response: 'videos,credits,similar,release_dates',
-  });
+  const [detailsRes, providersRes] = await Promise.allSettled([
+    fetchFromTMDB(`/movie/${movieId}`, {
+      append_to_response: 'videos,credits,similar,recommendations,release_dates',
+    }),
+    fetchFromTMDB(`/movie/${movieId}/watch/providers`),
+  ]);
+
+  const data = detailsRes.status === 'fulfilled' ? detailsRes.value : null;
+  const providersData = providersRes.status === 'fulfilled' ? providersRes.value : null;
 
   if (data) {
     // Determine the most accurate regional theatrical launch date
@@ -269,6 +275,69 @@ const getMovieDetails = async (movieId) => {
 
       data.certification = certification || (data.adult ? '18+' : '');
     }
+
+    // Process and attach aggregated credits data
+    const rawCast = data.credits?.cast || [];
+    const cast = rawCast.slice(0, 15).map((person) => ({
+      id: person.id,
+      name: person.name,
+      character: person.character,
+      profile_path: person.profile_path,
+      order: person.order,
+    }));
+    const rawCrew = data.credits?.crew || [];
+    const directors = rawCrew
+      .filter((person) => person.job === 'Director')
+      .map((person) => ({
+        id: person.id,
+        name: person.name,
+        job: person.job,
+        profile_path: person.profile_path,
+      }));
+    data.creditsData = {
+      id: movieId,
+      cast,
+      directors,
+      director: directors[0] || null,
+    };
+
+    // Process and attach aggregated videos/trailers
+    const rawVideos = data.videos?.results || [];
+    const youtubeVideos = rawVideos.filter((v) => v.site === 'YouTube' && v.key);
+    data.videosData = youtubeVideos.sort((a, b) => {
+      const getPriority = (v) => {
+        let score = 0;
+        if (v.official) score += 10;
+        if (v.type === 'Trailer') score += 5;
+        else if (v.type === 'Teaser') score += 3;
+        else if (v.type === 'Clip') score += 1;
+        return score;
+      };
+      return getPriority(b) - getPriority(a);
+    });
+
+    // Process and attach aggregated recommendations
+    const rawRecs =
+      (data.recommendations?.results && data.recommendations.results.length > 0)
+        ? data.recommendations.results
+        : (data.similar?.results || []);
+    data.recommendationsData = rawRecs
+      .filter((m) => m.poster_path || m.backdrop_path)
+      .slice(0, 12);
+
+    // Process and attach watch providers
+    const providersMap = providersData?.results || {};
+    data.watchProvidersData = {
+      id: movieId,
+      results: providersMap,
+    };
+
+    // Prime the individual caches so downstream requests hit memory instantly (0ms)
+    setCachedData(buildCacheKey(`/movie/${movieId}/credits`), data.credits || {}, DETAILS_TTL_MS);
+    setCachedData(buildCacheKey(`/movie/${movieId}/videos`), { results: rawVideos }, DETAILS_TTL_MS);
+    setCachedData(buildCacheKey(`/movie/${movieId}/watch/providers`), providersData || { results: {} }, DETAILS_TTL_MS);
+    setCachedData(buildCacheKey(`/movie/${movieId}/recommendations`), { results: data.recommendationsData }, DETAILS_TTL_MS);
+
     return data;
   }
 

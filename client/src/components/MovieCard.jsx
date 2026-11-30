@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import CinemaTicketModal from './CinemaTicketModal';
 import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
-const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/w500';
+const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/w342';
 
 const STATUS_OPTIONS = [
   { value: 'Planned to Watch', label: 'Planned to Watch', color: '#38bdf8' },
@@ -95,6 +95,7 @@ const MovieCard = ({
               alt={title}
               className="movie-poster-img"
               loading="lazy"
+              decoding="async"
               onError={(e) => {
                 e.target.style.display = 'none';
                 e.target.nextSibling.style.display = 'flex';

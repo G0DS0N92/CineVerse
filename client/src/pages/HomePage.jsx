@@ -102,21 +102,23 @@ const HomePage = () => {
     return title;
   };
 
-  // Fetch Trending and Live Upcoming Movies
+  // Fetch Trending and Live Upcoming Movies in parallel
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Fetch trending movies for the preview row
-        const { data: trendData } = await API.get('/movies/trending');
-        if (trendData.success) {
-          setTrendingMovies(trendData.data.slice(0, 6)); // Top 6 trending
+        const [trendRes, upRes] = await Promise.allSettled([
+          API.get('/movies/trending'),
+          API.get('/movies/upcoming'),
+        ]);
+
+        if (trendRes.status === 'fulfilled' && trendRes.value.data.success) {
+          setTrendingMovies(trendRes.value.data.data.slice(0, 6)); // Top 6 trending
         }
 
-        {/* Fetch upcoming movies to enhance slides with premier live TMDB data */}
-        const { data: upData } = await API.get('/movies/upcoming');
-        if (upData.success && Array.isArray(upData.data)) {
+        if (upRes.status === 'fulfilled' && upRes.value.data.success && Array.isArray(upRes.value.data.data)) {
+          const upList = upRes.value.data.data;
           // Filter to high-popularity blockbuster upcoming titles with backdrops
-          const premierUpcoming = upData.data.filter(
+          const premierUpcoming = upList.filter(
             (m) => m.backdrop_path && (m.popularity >= 25 || m.vote_count > 0)
           );
 
