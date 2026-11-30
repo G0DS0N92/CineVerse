@@ -4,14 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import StatCard from '../components/StatCard';
 import MovieCard from '../components/MovieCard';
 import { Link } from 'react-router-dom';
-
-const formatDDMMYYYY = (dateStr) => {
-  if (!dateStr) return '';
-  const clean = dateStr.split('T')[0];
-  const parts = clean.split('-');
-  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  return dateStr;
-};
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const DashboardPage = () => {
   const { user } = useAuth();
@@ -272,6 +265,9 @@ const DashboardPage = () => {
                         src={`https://image.tmdb.org/t/p/w200${item.posterPath}`}
                         alt={item.title}
                         style={{ width: '36px', height: '52px', objectFit: 'cover', borderRadius: '4px' }}
+                        onError={(e) => {
+                          e.target.src = '/placeholder-poster.png';
+                        }}
                       />
                     ) : (
                       <div style={{ width: '36px', height: '52px', background: '#202b3f', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', color: 'var(--text-dim)' }}>
@@ -280,11 +276,21 @@ const DashboardPage = () => {
                     )}
                     <div>
                       <strong style={{ fontSize: '0.95rem' }}>{item.title}</strong>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '3px' }}>
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="var(--accent-gold)">
-                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                        </svg>
-                        <span>{item.voteAverage ? Number(item.voteAverage).toFixed(1) : 'N/A'}</span>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        {isMovieUnreleased(item.releaseDate, item.title) ? (
+                          <span style={{ color: 'var(--accent-primary)', fontSize: '0.75rem', fontWeight: 600 }}>
+                            Premieres {formatToDDMMYYYY(item.releaseDate, item.title)}
+                          </span>
+                        ) : item.voteAverage > 0 ? (
+                          <>
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="var(--accent-gold)">
+                              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                            </svg>
+                            <span>{Number(item.voteAverage).toFixed(1)}</span>
+                          </>
+                        ) : (
+                          <span>Release: {formatToDDMMYYYY(item.releaseDate, item.title) || 'N/A'}</span>
+                        )}
                       </div>
                     </div>
                   </div>

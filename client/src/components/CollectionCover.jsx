@@ -84,6 +84,9 @@ const CollectionCover = ({ collection, className = '' }) => {
             className="collection-card-cover single"
             loading="lazy"
             decoding="async"
+            onError={(e) => {
+              e.target.src = '/placeholder-poster.png';
+            }}
           />
         </div>
         <div className="collection-card-cover-overlay" />
@@ -104,6 +107,9 @@ const CollectionCover = ({ collection, className = '' }) => {
                 className="collage-img"
                 loading="lazy"
                 decoding="async"
+                onError={(e) => {
+                  e.target.src = '/placeholder-poster.png';
+                }}
               />
             </div>
           ))}
@@ -126,6 +132,9 @@ const CollectionCover = ({ collection, className = '' }) => {
                 className="collage-img"
                 loading="lazy"
                 decoding="async"
+                onError={(e) => {
+                  e.target.src = '/placeholder-poster.png';
+                }}
               />
             </div>
           ))}
@@ -151,6 +160,9 @@ const CollectionCover = ({ collection, className = '' }) => {
               className="collage-img"
               loading="lazy"
               decoding="async"
+              onError={(e) => {
+                e.target.src = '/placeholder-poster.png';
+              }}
             />
           </div>
         ))}

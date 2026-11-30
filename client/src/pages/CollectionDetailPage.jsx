@@ -634,6 +634,11 @@ const CollectionDetailPage = () => {
                 }
                 alt={nextMovie.title}
                 className="next-spotlight-poster"
+                loading="lazy"
+                decoding="async"
+                onError={(e) => {
+                  e.target.src = '/placeholder-poster.png';
+                }}
               />
             </Link>
 
@@ -822,6 +827,10 @@ const CollectionDetailPage = () => {
                       alt={movie.title}
                       className="row-poster-thumb"
                       loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        e.target.src = '/placeholder-poster.png';
+                      }}
                     />
                   </Link>
 
@@ -1197,6 +1206,9 @@ const CollectionDetailPage = () => {
                         className="search-result-poster"
                         loading="lazy"
                         decoding="async"
+                        onError={(e) => {
+                          e.target.src = '/placeholder-poster.png';
+                        }}
                       />
                       <div className="search-result-info">
                         <h4>{m.title}</h4>

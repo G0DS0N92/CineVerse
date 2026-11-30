@@ -77,6 +77,11 @@ const ConfirmModal = ({
                 src={posterUrl}
                 alt={movieTitle || 'Movie'}
                 className="reminder-alert-poster-img"
+                loading="lazy"
+                decoding="async"
+                onError={(e) => {
+                  e.target.src = '/placeholder-poster.png';
+                }}
               />
             </div>
           ) : (

@@ -486,6 +486,11 @@ const RemindersPage = () => {
                       <img
                         src={`https://image.tmdb.org/t/p/w200${r.posterPath}`}
                         alt={r.title}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          e.target.src = '/placeholder-poster.png';
+                        }}
                         style={{
                           width: '64px',
                           height: '92px',

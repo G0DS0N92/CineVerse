@@ -868,7 +868,14 @@ const MovieNightLobbyPage = () => {
                     <div key={m.id} className="nominate-result-item">
                       <div className="result-thumb">
                         {posterUrl ? (
-                          <img src={posterUrl} alt={m.title} loading="lazy" />
+                          <img
+                            src={posterUrl}
+                            alt={m.title}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.target.src = '/placeholder-poster.png';
+                            }}
+                          />
                         ) : (
                           <div className="thumb-placeholder">{m.title.charAt(0)}</div>
                         )}
@@ -958,7 +965,14 @@ const MovieNightLobbyPage = () => {
                     <div key={item.tmdbId} className="ballot-movie-card">
                       <div className="ballot-poster-wrap">
                         {posterUrl ? (
-                          <img src={posterUrl} alt={item.title} loading="lazy" />
+                          <img
+                            src={posterUrl}
+                            alt={item.title}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.target.src = '/placeholder-poster.png';
+                            }}
+                          />
                         ) : (
                           <div className="poster-placeholder">{item.title}</div>
                         )}
@@ -1029,7 +1043,14 @@ const MovieNightLobbyPage = () => {
                 <div key={item.tmdbId} className={`voting-card ${currentVote ? 'has-voted' : ''}`}>
                   <div className="voting-card-poster">
                     {posterUrl ? (
-                      <img src={posterUrl} alt={item.title} loading="lazy" />
+                      <img
+                        src={posterUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        onError={(e) => {
+                          e.target.src = '/placeholder-poster.png';
+                        }}
+                      />
                     ) : (
                       <div className="poster-placeholder">{item.title}</div>
                     )}
@@ -1131,6 +1152,10 @@ const MovieNightLobbyPage = () => {
                     src={`${TMDB_POSTER_BASE}${winner.posterPath}`}
                     alt={winner.title}
                     className="winner-poster-img"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.target.src = '/placeholder-poster.png';
+                    }}
                   />
                 ) : (
                   <div className="winner-placeholder">{winner.title}</div>

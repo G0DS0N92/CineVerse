@@ -229,6 +229,10 @@ const SharedCollectionPage = () => {
                     alt={m.title}
                     className="shared-movie-poster"
                     loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.target.src = '/placeholder-poster.png';
+                    }}
                   />
                 </Link>
 
