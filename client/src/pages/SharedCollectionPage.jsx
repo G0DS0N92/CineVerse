@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { getSharedCollection, createCollection } from '../services/collectionService';
 import Toast from '../components/Toast';
 import { formatToDDMMYYYY } from '../utils/releaseDateUtils';
+import { resolveImageUrl } from '../components/CollectionCover';
 
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w300';
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
@@ -113,13 +114,13 @@ const SharedCollectionPage = () => {
   }
 
   const movies = collection.movies || [];
-  const heroCover =
-    collection.coverImage ||
-    (movies[0]?.backdropPath
-      ? `${TMDB_BACKDROP_BASE}${movies[0].backdropPath}`
-      : movies[0]?.posterPath
-      ? `${TMDB_POSTER_BASE}${movies[0].posterPath}`
-      : '/placeholder-backdrop.jpg');
+  const heroCover = collection.coverImage
+    ? resolveImageUrl(collection.coverImage, 'w1280')
+    : movies[0]?.backdropPath
+    ? `https://image.tmdb.org/t/p/w1280${movies[0].backdropPath}`
+    : movies[0]?.posterPath
+    ? `https://image.tmdb.org/t/p/w780${movies[0].posterPath}`
+    : '';
 
   const totalRuntimeMinutes = movies.reduce((acc, m) => acc + (m.runtime || 120), 0);
   const hours = Math.floor(totalRuntimeMinutes / 60);

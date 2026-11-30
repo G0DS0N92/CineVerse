@@ -14,6 +14,7 @@ import API from '../services/api';
 import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
 import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
+import { resolveImageUrl } from '../components/CollectionCover';
 
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w300';
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
@@ -41,7 +42,31 @@ const CollectionDetailPage = () => {
     coverImage: '',
     isPublic: true,
   });
+  const [editCoverMode, setEditCoverMode] = useState('upload'); // 'upload' | 'url'
+  const [editCoverPreview, setEditCoverPreview] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
+
+  // Handle Cover File Selection in Edit Modal
+  const handleEditCoverFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setToast({ message: 'Please select a valid image file (PNG, JPG, WEBP).', type: 'error' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setToast({ message: 'Cover image size must be less than 5MB.', type: 'error' });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (uploadEvent) => {
+      const base64 = uploadEvent.target.result;
+      setEditFormData((prev) => ({ ...prev, coverImage: base64 }));
+      setEditCoverPreview(base64);
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Share state
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -88,6 +113,7 @@ const CollectionDetailPage = () => {
           coverImage: res.data.coverImage || '',
           isPublic: res.data.isPublic !== false,
         });
+        setEditCoverPreview(res.data.coverImage || '');
       }
     } catch (err) {
       setToast({
@@ -153,31 +179,46 @@ const CollectionDetailPage = () => {
     }
   };
 
-  // Handle TMDB Movie Search
-  useEffect(() => {
-    if (!movieSearchQuery.trim()) {
+  const executeMovieSearch = useCallback(async (searchTerm) => {
+    const q = (searchTerm !== undefined ? searchTerm : movieSearchQuery).trim();
+    if (!q) {
       setSearchResults([]);
       return;
     }
 
-    const timer = setTimeout(async () => {
-      try {
-        setIsSearching(true);
-        const { data } = await API.get('/movies', {
-          params: { search: movieSearchQuery.trim() },
-        });
-        if (data && data.results) {
-          setSearchResults(data.results.slice(0, 10));
-        }
-      } catch (err) {
-        console.error('Movie search error', err);
-      } finally {
-        setIsSearching(false);
-      }
-    }, 350);
+    try {
+      setIsSearching(true);
+      const { data } = await API.get('/movies/search', {
+        params: { query: q, page: 1 },
+      });
+      const list = Array.isArray(data?.data)
+        ? data.data
+        : Array.isArray(data?.results)
+        ? data.results
+        : [];
+      setSearchResults(list.slice(0, 15));
+    } catch (err) {
+      console.error('Movie search error', err);
+      setSearchResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  }, [movieSearchQuery]);
+
+  // Handle TMDB Movie Search with debounce
+  useEffect(() => {
+    const q = movieSearchQuery.trim();
+    if (!q) {
+      setSearchResults([]);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      executeMovieSearch(q);
+    }, 300);
 
     return () => clearTimeout(timer);
-  }, [movieSearchQuery]);
+  }, [movieSearchQuery, executeMovieSearch]);
 
   // Handle Add Movie to collection
   const handleAddMovie = async (movie) => {
@@ -348,26 +389,27 @@ const CollectionDetailPage = () => {
   }
 
   const { stats, nextMovie } = collection;
-  const percent = stats?.percentComplete || 0;
+  const percent = stats?.completionPercentage ?? stats?.percentComplete ?? 0;
   const isFinished = percent === 100;
 
-  // Runtime calculation
-  const remHours = Math.floor((stats?.remainingMinutes || 0) / 60);
-  const remMins = (stats?.remainingMinutes || 0) % 60;
+  // Runtime calculation without NaN
+  const remMinutes = Number(stats?.remainingRuntimeMinutes ?? stats?.remainingMinutes ?? 0) || 0;
+  const remHours = Math.floor(remMinutes / 60);
+  const remMins = remMinutes % 60;
   const remainingFormatted =
-    stats?.remainingMinutes === 0
+    moviesList.length === 0 || remMinutes === 0
       ? 'All Watched!'
       : remHours > 0
       ? `${remHours}h ${remMins}m Remaining`
       : `${remMins}m Remaining`;
 
-  const heroCover =
-    collection.coverImage ||
-    (moviesList[0]?.backdropPath
-      ? `${TMDB_BACKDROP_BASE}${moviesList[0].backdropPath}`
-      : moviesList[0]?.posterPath
-      ? `${TMDB_POSTER_BASE}${moviesList[0].posterPath}`
-      : '/placeholder-backdrop.jpg');
+  const heroCover = collection.coverImage
+    ? resolveImageUrl(collection.coverImage, 'w1280')
+    : moviesList[0]?.backdropPath
+    ? `https://image.tmdb.org/t/p/w1280${moviesList[0].backdropPath}`
+    : moviesList[0]?.posterPath
+    ? `https://image.tmdb.org/t/p/w780${moviesList[0].posterPath}`
+    : '';
 
   return (
     <div className="collection-detail-page">
@@ -934,17 +976,100 @@ const CollectionDetailPage = () => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="edit-cover">Custom Cover Image URL</label>
-                <input
-                  id="edit-cover"
-                  type="url"
-                  placeholder="https://example.com/cover.jpg"
-                  value={editFormData.coverImage}
-                  onChange={(e) =>
-                    setEditFormData({ ...editFormData, coverImage: e.target.value })
-                  }
-                  className="form-control"
-                />
+                <label>Custom Cover Picture</label>
+                <div className="cover-upload-tabs">
+                  <button
+                    type="button"
+                    className={`cover-tab-btn ${editCoverMode === 'upload' ? 'active' : ''}`}
+                    onClick={() => setEditCoverMode('upload')}
+                  >
+                    Upload Image
+                  </button>
+                  <button
+                    type="button"
+                    className={`cover-tab-btn ${editCoverMode === 'url' ? 'active' : ''}`}
+                    onClick={() => setEditCoverMode('url')}
+                  >
+                    Image URL
+                  </button>
+                </div>
+
+                {editCoverMode === 'upload' ? (
+                  <div className="cover-file-dropzone">
+                    {editCoverPreview ? (
+                      <div className="cover-preview-box">
+                        <img src={editCoverPreview} alt="Cover Preview" className="cover-preview-img" />
+                        <button
+                          type="button"
+                          className="cover-remove-btn"
+                          onClick={() => {
+                            setEditFormData({ ...editFormData, coverImage: '' });
+                            setEditCoverPreview('');
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="cover-file-label">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleEditCoverFileChange}
+                          className="cover-file-input"
+                        />
+                        <svg
+                          width="24"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" />
+                          <polyline points="21 15 16 10 5 21" />
+                        </svg>
+                        <span className="cover-upload-text">Upload Custom Cover Image</span>
+                        <span className="cover-upload-hint">PNG, JPG, WEBP up to 5MB</span>
+                      </label>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <input
+                      id="edit-cover"
+                      type="url"
+                      placeholder="https://example.com/cover.jpg"
+                      value={editFormData.coverImage}
+                      onChange={(e) => {
+                        setEditFormData({ ...editFormData, coverImage: e.target.value });
+                        setEditCoverPreview(e.target.value);
+                      }}
+                      className="form-control"
+                    />
+                    {editFormData.coverImage && (
+                      <div className="cover-preview-box" style={{ marginTop: '10px' }}>
+                        <img src={editFormData.coverImage} alt="Cover Preview" className="cover-preview-img" />
+                        <button
+                          type="button"
+                          className="cover-remove-btn"
+                          onClick={() => {
+                            setEditFormData({ ...editFormData, coverImage: '' });
+                            setEditCoverPreview('');
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <span className="form-help-text">
+                  Clear or leave blank to automatically use a 4-movie collage (like Instagram).
+                </span>
               </div>
 
               <div className="form-group-toggle">
@@ -970,7 +1095,7 @@ const CollectionDetailPage = () => {
                 </button>
                 <button
                   type="submit"
-                  className="btn-primary"
+                  className="btn-primary create-collection-submit-btn"
                   disabled={isUpdating}
                 >
                   {isUpdating ? 'Saving...' : 'Save Changes'}
@@ -1017,6 +1142,12 @@ const CollectionDetailPage = () => {
                 placeholder="Search TMDB for movies by title..."
                 value={movieSearchQuery}
                 onChange={(e) => setMovieSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    executeMovieSearch(movieSearchQuery);
+                  }
+                }}
                 className="form-control search-input"
                 autoFocus
               />

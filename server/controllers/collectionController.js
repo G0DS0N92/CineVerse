@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const Collection = require('../models/Collection');
 const Watchlist = require('../models/Watchlist');
+const tmdbService = require('../services/tmdbService');
 
 // Helper to compute runtime formatting and completion metrics for a collection
 const computeCollectionStats = (collection) => {
@@ -32,14 +33,18 @@ const computeCollectionStats = (collection) => {
   return {
     totalMovies,
     watchedCount,
+    watchedMovies: watchedCount,
     watchingCount,
     plannedCount,
     completionPercentage,
+    percentComplete: completionPercentage,
     totalRuntimeMinutes,
     remainingRuntimeMinutes,
+    remainingMinutes: remainingRuntimeMinutes,
     formattedTotalRuntime: formatRuntime(totalRuntimeMinutes),
     formattedRemainingRuntime: formatRuntime(remainingRuntimeMinutes),
     nextUnwatchedMovie,
+    nextMovie: nextUnwatchedMovie,
   };
 };
 
@@ -274,17 +279,40 @@ const addMovieToCollection = async (req, res, next) => {
       ? Math.max(...collection.movies.map((m) => m.order)) + 1
       : 0;
 
+    let movieRuntime = Number(movieData.runtime) || 0;
+    let moviePoster = movieData.posterPath || movieData.poster_path || '';
+    let movieBackdrop = movieData.backdropPath || movieData.backdrop_path || '';
+    let movieReleaseDate = movieData.releaseDate || movieData.release_date || '';
+    let movieVoteAvg = Number(movieData.voteAverage || movieData.vote_average) || 0;
+    let movieGenres = Array.isArray(movieData.genres)
+      ? movieData.genres.map((g) => (typeof g === 'string' ? g : g.name))
+      : [];
+
+    if (movieRuntime <= 0 || !moviePoster || !movieBackdrop) {
+      try {
+        const details = await tmdbService.getMovieDetails(numericTmdbId);
+        if (details) {
+          if (details.runtime && movieRuntime <= 0) movieRuntime = details.runtime;
+          if (details.poster_path && !moviePoster) moviePoster = details.poster_path;
+          if (details.backdrop_path && !movieBackdrop) movieBackdrop = details.backdrop_path;
+          if (details.release_date && !movieReleaseDate) movieReleaseDate = details.release_date;
+          if (details.vote_average && movieVoteAvg <= 0) movieVoteAvg = details.vote_average;
+          if (details.genres && movieGenres.length === 0) movieGenres = details.genres.map((g) => g.name);
+        }
+      } catch (tmdbErr) {
+        if (movieRuntime <= 0) movieRuntime = 120;
+      }
+    }
+
     const newMovie = {
       tmdbId: numericTmdbId,
       title: movieData.title,
-      posterPath: movieData.posterPath || movieData.poster_path || '',
-      backdropPath: movieData.backdropPath || movieData.backdrop_path || '',
-      releaseDate: movieData.releaseDate || movieData.release_date || '',
-      runtime: Number(movieData.runtime) || 0,
-      voteAverage: Number(movieData.voteAverage || movieData.vote_average) || 0,
-      genres: Array.isArray(movieData.genres)
-        ? movieData.genres.map((g) => (typeof g === 'string' ? g : g.name))
-        : [],
+      posterPath: moviePoster,
+      backdropPath: movieBackdrop,
+      releaseDate: movieReleaseDate,
+      runtime: movieRuntime || 120,
+      voteAverage: movieVoteAvg,
+      genres: movieGenres,
       order: nextOrder,
       status: initialStatus,
       prerequisiteType: movieData.prerequisiteType || 'none',
@@ -292,12 +320,6 @@ const addMovieToCollection = async (req, res, next) => {
     };
 
     collection.movies.push(newMovie);
-
-    // If collection lacks cover image, adopt this movie's backdrop
-    if (!collection.coverImage && newMovie.backdropPath) {
-      collection.coverImage = newMovie.backdropPath;
-    }
-
     await collection.save();
     collection.movies.sort((a, b) => a.order - b.order);
     const stats = computeCollectionStats(collection);

@@ -8,6 +8,7 @@ import {
 } from '../services/collectionService';
 import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
+import CollectionCover from '../components/CollectionCover';
 
 const CineCollectionsPage = () => {
   const { isAuthenticated, user } = useAuth();
@@ -29,7 +30,31 @@ const CineCollectionsPage = () => {
     coverImage: '',
     isPublic: true,
   });
+  const [coverMode, setCoverMode] = useState('upload'); // 'upload' | 'url'
+  const [coverImagePreview, setCoverImagePreview] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Handle Cover File Selection
+  const handleCoverFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setToast({ message: 'Please select a valid image file (PNG, JPG, WEBP).', type: 'error' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setToast({ message: 'Cover image size must be less than 5MB.', type: 'error' });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (uploadEvent) => {
+      const base64 = uploadEvent.target.result;
+      setCreateData((prev) => ({ ...prev, coverImage: base64 }));
+      setCoverImagePreview(base64);
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Delete Collection Modal state
   const [collectionToDelete, setCollectionToDelete] = useState(null);
@@ -82,6 +107,8 @@ const CineCollectionsPage = () => {
         });
         setIsCreateOpen(false);
         setCreateData({ title: '', description: '', coverImage: '', isPublic: true });
+        setCoverImagePreview('');
+        setCoverMode('upload');
         navigate(`/collections/${res.data._id}`);
       }
     } catch (err) {
@@ -282,45 +309,29 @@ const CineCollectionsPage = () => {
       ) : (
         <div className="collections-grid">
           {filteredCollections.map((col) => {
-            const stats = col.stats || {
-              totalMovies: col.movies?.length || 0,
-              watchedMovies: col.movies?.filter((m) => m.status === 'Watched').length || 0,
-              percentComplete: 0,
-              remainingMinutes: 0,
-            };
-            const percent = stats.percentComplete;
+            const stats = col.stats || {};
+            const totalCount = stats.totalMovies ?? col.movies?.length ?? 0;
+            const watchedCount = stats.watchedCount ?? stats.watchedMovies ?? col.movies?.filter((m) => m.status === 'Watched').length ?? 0;
+            const percent = stats.completionPercentage ?? stats.percentComplete ?? (totalCount > 0 ? Math.round((watchedCount / totalCount) * 100) : 0);
             const isFinished = percent === 100;
 
-            // Compute remaining display
-            const remHours = Math.floor(stats.remainingMinutes / 60);
-            const remMins = stats.remainingMinutes % 60;
+            // Compute remaining display without any NaN
+            const remMinutes = Number(stats.remainingRuntimeMinutes ?? stats.remainingMinutes ?? 0) || 0;
+            const remHours = Math.floor(remMinutes / 60);
+            const remMins = remMinutes % 60;
             const remainingFormatted =
-              stats.remainingMinutes === 0
-                ? 'Completed'
+              totalCount === 0 || remMinutes === 0
+                ? '0m Remaining'
                 : remHours > 0
                 ? `${remHours}h ${remMins}m Remaining`
                 : `${remMins}m Remaining`;
 
-            const defaultCover =
-              col.coverImage ||
-              (col.movies?.[0]?.backdropPath
-                ? `https://image.tmdb.org/t/p/w780${col.movies[0].backdropPath}`
-                : col.movies?.[0]?.posterPath
-                ? `https://image.tmdb.org/t/p/w500${col.movies[0].posterPath}`
-                : '/placeholder-backdrop.jpg');
-
             return (
               <div key={col._id} className="collection-card">
-                {/* Cover Image banner */}
+                {/* Cover Image banner: Custom or 4-movie Instagram collage */}
                 <Link to={`/collections/${col._id}`} className="collection-card-cover-link">
-                  <div className="collection-card-cover-wrap">
-                    <img
-                      src={defaultCover}
-                      alt={col.title}
-                      className="collection-card-cover"
-                      loading="lazy"
-                    />
-                    <div className="collection-card-cover-overlay" />
+                  <div style={{ position: 'relative' }}>
+                    <CollectionCover collection={col} />
 
                     {col.isJourney && (
                       <span className="collection-journey-badge">
@@ -344,7 +355,7 @@ const CineCollectionsPage = () => {
                     )}
 
                     <div className="collection-card-meta-pill">
-                      <span>{stats.totalMovies} {stats.totalMovies === 1 ? 'Movie' : 'Movies'}</span>
+                      <span>{totalCount} {totalCount === 1 ? 'Movie' : 'Movies'}</span>
                     </div>
                   </div>
                 </Link>
@@ -359,7 +370,7 @@ const CineCollectionsPage = () => {
 
                   <div className="collection-card-progress-info">
                     <span className="collection-watched-count">
-                      {stats.watchedMovies} of {stats.totalMovies} movies watched
+                      {watchedCount} of {totalCount} movies watched
                     </span>
                     <span className="collection-remaining-text">
                       {remainingFormatted}
@@ -494,17 +505,99 @@ const CineCollectionsPage = () => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="collection-cover">Cover Image URL (Optional)</label>
-                <input
-                  id="collection-cover"
-                  type="url"
-                  placeholder="https://example.com/cover.jpg"
-                  value={createData.coverImage}
-                  onChange={(e) => setCreateData({ ...createData, coverImage: e.target.value })}
-                  className="form-control"
-                />
+                <label>Cover Picture (Optional)</label>
+                <div className="cover-upload-tabs">
+                  <button
+                    type="button"
+                    className={`cover-tab-btn ${coverMode === 'upload' ? 'active' : ''}`}
+                    onClick={() => setCoverMode('upload')}
+                  >
+                    Upload Custom Image
+                  </button>
+                  <button
+                    type="button"
+                    className={`cover-tab-btn ${coverMode === 'url' ? 'active' : ''}`}
+                    onClick={() => setCoverMode('url')}
+                  >
+                    Image URL
+                  </button>
+                </div>
+
+                {coverMode === 'upload' ? (
+                  <div className="cover-file-dropzone">
+                    {coverImagePreview ? (
+                      <div className="cover-preview-box">
+                        <img src={coverImagePreview} alt="Cover Preview" className="cover-preview-img" />
+                        <button
+                          type="button"
+                          className="cover-remove-btn"
+                          onClick={() => {
+                            setCreateData({ ...createData, coverImage: '' });
+                            setCoverImagePreview('');
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="cover-file-label">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleCoverFileChange}
+                          className="cover-file-input"
+                        />
+                        <svg
+                          width="24"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" />
+                          <polyline points="21 15 16 10 5 21" />
+                        </svg>
+                        <span className="cover-upload-text">Upload Custom Cover Image</span>
+                        <span className="cover-upload-hint">PNG, JPG, WEBP up to 5MB</span>
+                      </label>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <input
+                      id="collection-cover"
+                      type="url"
+                      placeholder="https://example.com/cover.jpg"
+                      value={createData.coverImage}
+                      onChange={(e) => {
+                        setCreateData({ ...createData, coverImage: e.target.value });
+                        setCoverImagePreview(e.target.value);
+                      }}
+                      className="form-control"
+                    />
+                    {createData.coverImage && (
+                      <div className="cover-preview-box" style={{ marginTop: '10px' }}>
+                        <img src={createData.coverImage} alt="Cover Preview" className="cover-preview-img" />
+                        <button
+                          type="button"
+                          className="cover-remove-btn"
+                          onClick={() => {
+                            setCreateData({ ...createData, coverImage: '' });
+                            setCoverImagePreview('');
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <span className="form-help-text">
-                  Leave blank to automatically use the backdrop of your first added movie.
+                  Leave blank to automatically display a 4-movie collage of your added movies (like Instagram).
                 </span>
               </div>
 
@@ -529,7 +622,7 @@ const CineCollectionsPage = () => {
                 </button>
                 <button
                   type="submit"
-                  className="btn-primary"
+                  className="btn-primary create-collection-submit-btn"
                   disabled={submitting}
                 >
                   {submitting ? 'Creating...' : 'Create Collection'}

@@ -285,7 +285,8 @@ const createWatchJourney = async (req, res, next) => {
       ? customDescription.trim()
       : `Recommended chronological viewing path to get fully prepared for ${targetTitle}.`;
 
-    const coverImage = targetMovieDetails?.backdrop_path || journeyMovies[0]?.backdropPath || '';
+    // Leave custom cover empty by default so CinePath journeys dynamically showcase the 4-movie Instagram collage
+    const coverImage = '';
 
     const newCollection = await Collection.create({
       userId: req.user._id,
