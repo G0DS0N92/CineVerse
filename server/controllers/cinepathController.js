@@ -10,12 +10,12 @@ const resolvePrerequisitesForMovie = async (movieId) => {
   const numericId = Number(movieId);
 
   // 1. Check curated database first (auto-seed if empty for Vercel serverless resiliency)
-  let curated = await MovieDependency.findOne({ tmdbId: numericId });
+  let curated = await MovieDependency.findOne({ tmdbId: numericId }).lean();
   if (!curated) {
     const totalCount = await MovieDependency.countDocuments();
     if (totalCount === 0) {
       await seedCinePathDependencies();
-      curated = await MovieDependency.findOne({ tmdbId: numericId });
+      curated = await MovieDependency.findOne({ tmdbId: numericId }).lean();
     }
   }
   if (curated && curated.prerequisites && curated.prerequisites.length > 0) {
@@ -24,7 +24,21 @@ const resolvePrerequisitesForMovie = async (movieId) => {
       title: curated.title,
       tagline: curated.tagline || 'Get familiar with the story before watching this movie.',
       franchise: curated.franchise || '',
-      prerequisites: curated.prerequisites.sort((a, b) => a.order - b.order),
+      prerequisites: curated.prerequisites
+        .map((p) => ({
+          tmdbId: p.tmdbId,
+          title: p.title || '',
+          year: p.year || '',
+          posterPath: p.posterPath || '',
+          backdropPath: p.backdropPath || '',
+          runtime: p.runtime || 120,
+          releaseDate: p.releaseDate || '',
+          type: p.type || 'recommended',
+          relationshipLabel: p.relationshipLabel || '',
+          note: p.note || '',
+          order: p.order || 1,
+        }))
+        .sort((a, b) => a.order - b.order),
       source: 'curated',
     };
   }
@@ -135,7 +149,8 @@ const getMoviePrerequisites = async (req, res, next) => {
       });
 
       const enrichedPrerequisites = prerequisites.map((p) => {
-        const rawStatus = watchlistMap.get(p.tmdbId);
+        const itemObj = p.toObject ? p.toObject() : (p._doc || p);
+        const rawStatus = watchlistMap.get(itemObj.tmdbId);
         const userStatus = rawStatus === 'Watched'
           ? 'Watched'
           : rawStatus === 'Currently Watching'
@@ -144,7 +159,18 @@ const getMoviePrerequisites = async (req, res, next) => {
         const isWatched = userStatus === 'Watched';
 
         return {
-          ...p,
+          ...itemObj,
+          tmdbId: itemObj.tmdbId,
+          title: itemObj.title || '',
+          year: itemObj.year || '',
+          posterPath: itemObj.posterPath || '',
+          backdropPath: itemObj.backdropPath || '',
+          runtime: itemObj.runtime || 120,
+          releaseDate: itemObj.releaseDate || '',
+          type: itemObj.type || 'recommended',
+          relationshipLabel: itemObj.relationshipLabel || '',
+          note: itemObj.note || '',
+          order: itemObj.order || 1,
           userStatus,
           isWatched,
         };
@@ -177,11 +203,25 @@ const getMoviePrerequisites = async (req, res, next) => {
     }
 
     // Public / unauthenticated return
-    const publicPrerequisites = prerequisites.map((p) => ({
-      ...p,
-      userStatus: 'Unwatched',
-      isWatched: false,
-    }));
+    const publicPrerequisites = prerequisites.map((p) => {
+      const itemObj = p.toObject ? p.toObject() : (p._doc || p);
+      return {
+        ...itemObj,
+        tmdbId: itemObj.tmdbId,
+        title: itemObj.title || '',
+        year: itemObj.year || '',
+        posterPath: itemObj.posterPath || '',
+        backdropPath: itemObj.backdropPath || '',
+        runtime: itemObj.runtime || 120,
+        releaseDate: itemObj.releaseDate || '',
+        type: itemObj.type || 'recommended',
+        relationshipLabel: itemObj.relationshipLabel || '',
+        note: itemObj.note || '',
+        order: itemObj.order || 1,
+        userStatus: 'Unwatched',
+        isWatched: false,
+      };
+    });
 
     res.status(200).json({
       success: true,

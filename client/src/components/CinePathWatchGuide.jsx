@@ -283,8 +283,8 @@ const CinePathWatchGuide = ({
               : 'type-optional';
 
           const posterUrl = item.posterPath
-            ? `${TMDB_POSTER_BASE}${item.posterPath}`
-            : '/placeholder-poster.png';
+            ? (item.posterPath.startsWith('http') ? item.posterPath : `${TMDB_POSTER_BASE}${item.posterPath}`)
+            : null;
 
           const isDropdownActive = openDropdownMovieId === item.tmdbId;
 
@@ -301,27 +301,65 @@ const CinePathWatchGuide = ({
               </div>
 
               {/* Poster Thumbnail */}
-              <Link to={`/movie/${item.tmdbId}`} className="cinepath-item-poster-link">
-                <img
-                  src={posterUrl}
-                  alt={item.title}
-                  className="cinepath-item-poster"
-                  loading="lazy"
-                />
+              <Link
+                to={`/movie/${item.tmdbId}`}
+                className="cinepath-item-poster-link"
+                title={item.title || 'Movie Details'}
+              >
+                {posterUrl ? (
+                  <img
+                    src={posterUrl}
+                    alt={item.title || 'Movie Poster'}
+                    className="cinepath-item-poster"
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      if (e.target.nextSibling) {
+                        e.target.nextSibling.style.display = 'flex';
+                      }
+                    }}
+                  />
+                ) : null}
+                <div
+                  className="cinepath-poster-placeholder"
+                  style={{ display: posterUrl ? 'none' : 'flex' }}
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
+                    <line x1="7" y1="2" x2="7" y2="22" />
+                    <line x1="17" y1="2" x2="17" y2="22" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                  </svg>
+                  <span className="cinepath-poster-placeholder-text">
+                    {item.title ? item.title.slice(0, 8) : 'Movie'}
+                  </span>
+                </div>
               </Link>
 
               {/* Movie Info and Spoiler-free Rationale */}
               <div className="cinepath-item-content">
                 <div className="cinepath-item-header">
                   <Link to={`/movie/${item.tmdbId}`} className="cinepath-item-title-link">
-                    <h3 className="cinepath-item-title">{item.title}</h3>
+                    <h3 className="cinepath-item-title">{item.title || 'Prerequisite Movie'}</h3>
                   </Link>
                   <div className="cinepath-item-badges">
                     <span className={`cinepath-type-badge ${typeClass}`}>
                       {item.type ? item.type.toUpperCase() : 'RECOMMENDED'}
                     </span>
-                    {item.relationship && (
-                      <span className="cinepath-rel-badge">{item.relationship}</span>
+                    {(item.relationshipLabel || item.relationship) && (
+                      <span className="cinepath-rel-badge">
+                        {item.relationshipLabel || item.relationship}
+                      </span>
                     )}
                   </div>
                 </div>

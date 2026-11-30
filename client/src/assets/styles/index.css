@@ -5808,6 +5808,39 @@ select.form-control option {
   display: block;
 }
 
+.cinepath-poster-placeholder {
+  width: 58px;
+  height: 87px;
+  background: var(--bg-surface-elevated, #1a2234);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim, #64748b);
+  padding: 4px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.cinepath-poster-placeholder svg {
+  opacity: 0.65;
+  color: var(--text-muted, #94a3b8);
+}
+
+.cinepath-poster-placeholder-text {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--text-muted, #94a3b8);
+  margin-top: 4px;
+  line-height: 1.1;
+  max-width: 50px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cinepath-item-content {
   flex: 1 1 0;
   min-width: 0;
