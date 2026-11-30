@@ -20,7 +20,7 @@ const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w300';
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 
 const STATUS_OPTIONS = [
-  { value: 'Planned to Watch', label: 'Yet to Watch', color: '#38bdf8' },
+  { value: 'Planned to Watch', label: 'Unwatched', color: '#38bdf8' },
   { value: 'Currently Watching', label: 'Currently Watching', color: '#eab308' },
   { value: 'Watched', label: 'Watched', color: '#10b981' },
 ];
@@ -858,7 +858,7 @@ const CollectionDetailPage = () => {
                           boxShadow: `0 0 8px ${isWatched ? '#10b981' : isWatching ? '#eab308' : '#38bdf8'}99`,
                         }}
                       />
-                      <span>{STATUS_OPTIONS.find((o) => o.value === movie.status)?.label || 'Yet to Watch'}</span>
+                      <span>{STATUS_OPTIONS.find((o) => o.value === movie.status)?.label || 'Unwatched'}</span>
                       <svg
                         width="11"
                         height="11"

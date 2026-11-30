@@ -140,7 +140,7 @@ const getMoviePrerequisites = async (req, res, next) => {
           ? 'Watched'
           : rawStatus === 'Currently Watching'
           ? 'Currently Watching'
-          : 'Yet to Watch';
+          : 'Unwatched';
         const isWatched = userStatus === 'Watched';
 
         return {
@@ -179,7 +179,7 @@ const getMoviePrerequisites = async (req, res, next) => {
     // Public / unauthenticated return
     const publicPrerequisites = prerequisites.map((p) => ({
       ...p,
-      userStatus: 'Yet to Watch',
+      userStatus: 'Unwatched',
       isWatched: false,
     }));
 
