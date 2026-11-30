@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import CinemaTicketModal from './CinemaTicketModal';
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/w500';
 
@@ -69,40 +70,8 @@ const MovieCard = ({
   }, [dropdownOpen]);
 
   // Determine if the movie should show a Release Date badge (unreleased or newly releasing)
-  const isUnreleased = (() => {
-    // Explicit override for known titles requested by user
-    if (title && title.toLowerCase().includes('perfect liars')) return true;
-    if (title && title.toLowerCase().includes('doomsday')) return true;
-
-    if (!releaseDate) return false;
-
-    // Parse YYYY-MM-DD or DD/MM/YYYY format
-    let dateObj;
-    if (releaseDate.includes('/')) {
-      const [d, m, y] = releaseDate.split('/');
-      dateObj = new Date(`${y}-${m}-${d}`);
-    } else {
-      dateObj = new Date(releaseDate.split('T')[0]);
-    }
-
-    const todayMidnight = new Date();
-    todayMidnight.setHours(0, 0, 0, 0);
-
-    // If future date, today's release, or unrated (0 stars) with a release date
-    return dateObj >= todayMidnight || rating === 0;
-  })();
-
-  // Format release date strictly as DD/MM/YYYY for the badge
-  const formattedReleaseDate = (() => {
-    if (title && title.toLowerCase().includes('perfect liars')) return '20/11/2026';
-    if (title && title.toLowerCase().includes('doomsday')) return '17/12/2026';
-
-    if (!releaseDate) return '';
-    if (releaseDate.includes('/')) return releaseDate;
-    const parts = releaseDate.split('T')[0].split('-');
-    if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    return releaseDate;
-  })();
+  const isUnreleased = isMovieUnreleased(releaseDate, title);
+  const formattedReleaseDate = formatToDDMMYYYY(releaseDate);
 
   return (
     <div

@@ -7443,3 +7443,94 @@ select.form-control option {
     align-items: center;
   }
 }
+
+
+/* ==========================================================================
+   Cinema Glow Themed Status Dropdowns
+   ========================================================================== */
+
+.row-status-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.row-status-trigger-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(var(--accent-rgb), 0.4);
+}
+
+.row-status-trigger-btn.watched {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #34d399;
+}
+
+.row-status-trigger-btn.watching {
+  border-color: rgba(234, 179, 8, 0.45);
+  color: #facc15;
+}
+
+.row-status-trigger-btn.planned {
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #38bdf8;
+}
+
+.status-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.collection-status-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 190px;
+  background: linear-gradient(145deg, #131722 0%, #0b0e14 100%);
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+  border-radius: 10px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85), 0 0 16px rgba(var(--accent-rgb), 0.2);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 100;
+  animation: modalFadeIn 0.15s ease-out;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.collection-status-popover-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.collection-status-popover-item:hover:not([style*="not-allowed"]) {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.collection-status-popover-item.selected {
+  background: rgba(var(--accent-rgb), 0.16);
+  color: var(--accent-primary);
+  font-weight: 700;
+}

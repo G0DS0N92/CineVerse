@@ -43,6 +43,10 @@ const MovieDetailPage = () => {
   const [recommendations, setRecommendations] = useState([]);
   const [watchlistIds, setWatchlistIds] = useState(new Set());
 
+  // CinePath state loaded concurrently
+  const [cinepathData, setCinepathData] = useState(null);
+  const [cinepathLoading, setCinepathLoading] = useState(true);
+
   // Scroll to top whenever movie ID changes
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -64,17 +68,25 @@ const MovieDetailPage = () => {
     const fetchDetailsAndExtras = async () => {
       setLoading(true);
       setProvidersLoading(true);
+      setCinepathLoading(true);
       try {
-        const [detailsRes, videosRes, providersRes, creditsRes, recsRes] = await Promise.allSettled([
+        const [detailsRes, videosRes, providersRes, creditsRes, recsRes, cinepathRes] = await Promise.allSettled([
           API.get(`/movies/${id}`),
           API.get(`/movies/${id}/videos`),
           API.get(`/movies/${id}/watch-providers`),
           API.get(`/movies/${id}/credits`),
           API.get(`/movies/${id}/recommendations`),
+          API.get(`/cinepath/${id}`),
         ]);
 
         if (detailsRes.status === 'fulfilled' && detailsRes.value.data.success) {
           setMovie(detailsRes.value.data.data);
+        }
+
+        if (cinepathRes.status === 'fulfilled' && cinepathRes.value.data.success) {
+          setCinepathData(cinepathRes.value.data.data);
+        } else {
+          setCinepathData(null);
         }
 
         if (videosRes.status === 'fulfilled' && videosRes.value.data.success) {
@@ -111,6 +123,7 @@ const MovieDetailPage = () => {
       } finally {
         setLoading(false);
         setProvidersLoading(false);
+        setCinepathLoading(false);
       }
     };
 
@@ -646,6 +659,8 @@ const MovieDetailPage = () => {
         movieTitle={movie.title}
         moviePoster={movie.poster_path}
         movieYear={movie.release_date ? movie.release_date.split('-')[0] : ''}
+        initialData={cinepathData}
+        isInitialLoading={cinepathLoading}
         onNotification={(message, type) => setToast({ message, type })}
       />
 

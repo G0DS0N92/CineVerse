@@ -159,6 +159,7 @@ const getMoviePrerequisites = async (req, res, next) => {
         watchedCount,
         totalCount,
         percentage,
+        percent: percentage,
         progressSummary: `${watchedCount} of ${totalCount} recommended movies watched`,
         isComplete,
       };
@@ -170,6 +171,7 @@ const getMoviePrerequisites = async (req, res, next) => {
           ...dependencyData,
           prerequisites: enrichedPrerequisites,
           progress,
+          userProgress: progress,
         },
       });
     }
@@ -188,6 +190,7 @@ const getMoviePrerequisites = async (req, res, next) => {
         ...dependencyData,
         prerequisites: publicPrerequisites,
         progress,
+        userProgress: progress,
       },
     });
   } catch (error) {

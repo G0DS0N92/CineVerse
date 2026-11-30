@@ -6,19 +6,36 @@ import API from '../services/api';
 
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w300';
 
-const CinePathWatchGuide = ({ movieId, movieTitle, moviePoster, movieYear, onNotification }) => {
+const CinePathWatchGuide = ({
+  movieId,
+  movieTitle,
+  moviePoster,
+  movieYear,
+  onNotification,
+  initialData = null,
+  isInitialLoading = false,
+}) => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  const [loading, setLoading] = useState(true);
-  const [guideData, setGuideData] = useState(null);
+  const [loading, setLoading] = useState(isInitialLoading && !initialData);
+  const [guideData, setGuideData] = useState(initialData);
   const [creatingJourney, setCreatingJourney] = useState(false);
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
+
+  useEffect(() => {
+    if (initialData) {
+      setGuideData(initialData);
+      setLoading(false);
+    }
+  }, [initialData]);
 
   const fetchGuide = useCallback(async () => {
     if (!movieId) return;
     try {
-      setLoading(true);
+      if (!guideData && !initialData) {
+        setLoading(true);
+      }
       const res = await getMoviePrerequisites(movieId);
       if (res && res.success && res.data) {
         setGuideData(res.data);
@@ -31,11 +48,14 @@ const CinePathWatchGuide = ({ movieId, movieTitle, moviePoster, movieYear, onNot
     } finally {
       setLoading(false);
     }
-  }, [movieId]);
+  }, [movieId, guideData, initialData]);
 
   useEffect(() => {
-    fetchGuide();
-  }, [fetchGuide]);
+    // If initialData was already passed, don't refetch on initial mount
+    if (!initialData) {
+      fetchGuide();
+    }
+  }, [movieId]);
 
   // Handle Quick Toggle of Watchlist Status for a prerequisite
   const handleToggleWatchStatus = async (item) => {
@@ -50,13 +70,14 @@ const CinePathWatchGuide = ({ movieId, movieTitle, moviePoster, movieYear, onNot
       setUpdatingStatusId(item.tmdbId);
       const newStatus = item.isWatched ? 'Planned to Watch' : 'Watched';
 
-      // Call watchlist API to toggle status
+      // Call watchlist API to toggle status with both tmdbId and movieId
       await API.post('/watchlist', {
+        tmdbId: item.tmdbId,
         movieId: item.tmdbId,
         title: item.title,
         posterPath: item.posterPath,
         backdropPath: item.backdropPath,
-        releaseDate: item.year ? `${item.year}-01-01` : '',
+        releaseDate: item.releaseDate || (item.year ? `${item.year}-01-01` : ''),
         status: newStatus,
         runtime: item.runtime || 120,
       });
@@ -70,11 +91,34 @@ const CinePathWatchGuide = ({ movieId, movieTitle, moviePoster, movieYear, onNot
         );
       }
 
-      // Refresh guide to update story progress bar
-      await fetchGuide();
+      // Optimistic update of local guide data for instantaneous visual feedback
+      setGuideData((prev) => {
+        if (!prev || !prev.prerequisites) return prev;
+        const updated = prev.prerequisites.map((p) =>
+          p.tmdbId === item.tmdbId ? { ...p, isWatched: newStatus === 'Watched', userStatus: newStatus } : p
+        );
+        const watchedCount = updated.filter((p) => p.isWatched).length;
+        const totalCount = updated.length;
+        const percent = totalCount === 0 ? 100 : Math.round((watchedCount / totalCount) * 100);
+        return {
+          ...prev,
+          prerequisites: updated,
+          userProgress: {
+            ...prev.userProgress,
+            watchedCount,
+            totalCount,
+            percent,
+            isComplete: watchedCount === totalCount,
+          },
+        };
+      });
+
+      // Synchronize in background
+      fetchGuide();
     } catch (err) {
+      const errMsg = err.response?.data?.message || 'Failed to update watch status. Please retry.';
       if (onNotification) {
-        onNotification('Failed to update watch status. Please retry.', 'error');
+        onNotification(errMsg, 'error');
       }
     } finally {
       setUpdatingStatusId(null);
@@ -131,9 +175,12 @@ const CinePathWatchGuide = ({ movieId, movieTitle, moviePoster, movieYear, onNot
     return null;
   }
 
-  const { targetMovie, tagline, prerequisites, userProgress } = guideData;
-  const progressPercent = userProgress?.percent || 0;
+  const { targetMovie, tagline, prerequisites, userProgress, progress } = guideData;
+  const progressData = userProgress || progress || {};
+  const progressPercent = progressData.percent ?? progressData.percentage ?? 0;
   const isAllWatched = progressPercent === 100;
+  const watchedCount = progressData.watchedCount ?? 0;
+  const totalCount = progressData.totalCount ?? prerequisites.length;
 
   return (
     <section className="cinepath-guide-container" aria-label="CinePath Watch Guide">
@@ -300,8 +347,8 @@ const CinePathWatchGuide = ({ movieId, movieTitle, moviePoster, movieYear, onNot
           <div className="cinepath-progress-label-wrap">
             <span className="cinepath-progress-eyebrow">YOUR STORY PROGRESS</span>
             <div className="cinepath-progress-counts">
-              <strong>{userProgress?.watchedCount || 0}</strong> of{' '}
-              <strong>{userProgress?.totalCount || prerequisites.length}</strong> recommended movies watched
+              <strong>{watchedCount}</strong> of{' '}
+              <strong>{totalCount}</strong> recommended movies watched
             </div>
           </div>
           <div className="cinepath-progress-percentage">{progressPercent}%</div>

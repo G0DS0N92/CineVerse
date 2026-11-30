@@ -19,9 +19,9 @@ const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w300';
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 
 const STATUS_OPTIONS = [
-  { value: 'Planned to Watch', label: 'Yet to Watch' },
-  { value: 'Currently Watching', label: 'Currently Watching' },
-  { value: 'Watched', label: 'Watched' },
+  { value: 'Planned to Watch', label: 'Yet to Watch', color: '#38bdf8' },
+  { value: 'Currently Watching', label: 'Currently Watching', color: '#eab308' },
+  { value: 'Watched', label: 'Watched', color: '#10b981' },
 ];
 
 const CollectionDetailPage = () => {
@@ -64,6 +64,15 @@ const CollectionDetailPage = () => {
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [moviesList, setMoviesList] = useState([]);
   const [isSavingOrder, setIsSavingOrder] = useState(false);
+  const [openStatusDropdownId, setOpenStatusDropdownId] = useState(null);
+
+  // Close status dropdown on outside click
+  useEffect(() => {
+    if (!openStatusDropdownId) return;
+    const handleClickOutside = () => setOpenStatusDropdownId(null);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [openStatusDropdownId]);
 
   // Fetch collection
   const loadCollection = useCallback(async () => {
@@ -769,21 +778,102 @@ const CollectionDetailPage = () => {
                     </div>
                   </div>
 
-                  {/* Status Dropdown Selector */}
-                  <div className="row-status-wrapper">
-                    <select
-                      value={movie.status || 'Planned to Watch'}
-                      onChange={(e) => handleStatusChange(movie, e.target.value)}
-                      className={`row-status-select ${
+                  {/* Cinema Glow Themed Status Dropdown */}
+                  <div className="row-status-wrapper" style={{ position: 'relative' }}>
+                    <button
+                      type="button"
+                      className={`row-status-trigger-btn ${
                         isWatched ? 'watched' : isWatching ? 'watching' : 'planned'
                       }`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenStatusDropdownId(openStatusDropdownId === movie.tmdbId ? null : movie.tmdbId);
+                      }}
+                      title="Update watching status"
                     >
-                      {STATUS_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                      <span
+                        className="status-pill-dot"
+                        style={{
+                          backgroundColor: isWatched ? '#10b981' : isWatching ? '#eab308' : '#38bdf8',
+                          boxShadow: `0 0 8px ${isWatched ? '#10b981' : isWatching ? '#eab308' : '#38bdf8'}99`,
+                        }}
+                      />
+                      <span>{STATUS_OPTIONS.find((o) => o.value === movie.status)?.label || 'Yet to Watch'}</span>
+                      <svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        style={{
+                          transform: openStatusDropdownId === movie.tmdbId ? 'rotate(180deg)' : 'rotate(0deg)',
+                          transition: 'transform 0.2s ease',
+                          marginLeft: '4px',
+                        }}
+                      >
+                        <polyline points="6 9 12 15 18 9" />
+                      </svg>
+                    </button>
+
+                    {openStatusDropdownId === movie.tmdbId && (
+                      <div className="collection-status-popover" onClick={(e) => e.stopPropagation()}>
+                        {STATUS_OPTIONS.map((opt) => {
+                          const isSelected = (movie.status || 'Planned to Watch') === opt.value;
+                          const isOptionDisabled =
+                            (opt.value === 'Watched' || opt.value === 'Currently Watching') &&
+                            isMovieUnreleased(movie.releaseDate, movie.title);
+
+                          return (
+                            <div
+                              key={opt.value}
+                              className={`collection-status-popover-item ${isSelected ? 'selected' : ''}`}
+                              style={{
+                                opacity: isOptionDisabled ? 0.35 : 1,
+                                cursor: isOptionDisabled ? 'not-allowed' : 'pointer',
+                              }}
+                              title={
+                                isOptionDisabled
+                                  ? `Cannot mark as ${opt.label} prior to release (${formatToDDMMYYYY(movie.releaseDate)})`
+                                  : opt.label
+                              }
+                              onClick={() => {
+                                if (isOptionDisabled) return;
+                                handleStatusChange(movie, opt.value);
+                                setOpenStatusDropdownId(null);
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span
+                                  className="status-pill-dot"
+                                  style={{
+                                    backgroundColor: opt.color,
+                                    boxShadow: `0 0 6px ${opt.color}88`,
+                                  }}
+                                />
+                                <span>{opt.label}</span>
+                              </div>
+                              {isSelected && (
+                                <svg
+                                  width="13"
+                                  height="13"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="var(--accent-primary)"
+                                  strokeWidth="3"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {/* Remove Button */}

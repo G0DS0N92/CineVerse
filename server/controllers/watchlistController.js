@@ -61,13 +61,15 @@ const getWatchlist = async (req, res, next) => {
   }
 };
 
-// @desc    Add a movie to user watchlist
+// @desc    Add a movie to user watchlist (or update status if already present)
 // @route   POST /api/watchlist
 // @access  Private
 const addToWatchlist = async (req, res, next) => {
   try {
+    const rawId = req.body.tmdbId || req.body.movieId;
+    const tmdbId = Number(rawId);
+
     const {
-      tmdbId,
       title,
       posterPath,
       backdropPath,
@@ -148,24 +150,34 @@ const addToWatchlist = async (req, res, next) => {
     });
 
     if (existing) {
+      // Update status if provided (e.g. from CinePath or Movie Detail)
+      if (status) {
+        existing.status = status;
+      }
+
       // If user is adding/updating a reminder on a movie already in their watchlist
       if (reminderDate !== undefined && reminderDate !== '') {
         existing.reminderDate = reminderDate;
         existing.reminderTime = reminderTime || '20:00';
         existing.reminderStatus = 'pending';
-        if (notes !== undefined) existing.notes = notes;
-        await existing.save();
+      }
+      if (notes !== undefined) existing.notes = notes;
+      await existing.save();
 
-        return res.status(200).json({
-          success: true,
-          message: 'Movie reminder updated in your watchlist!',
-          data: existing,
-        });
+      // Trigger bi-directional sync to user collections
+      try {
+        await Collection.updateMany(
+          { userId: req.user._id, 'movies.tmdbId': existing.tmdbId },
+          { $set: { 'movies.$.status': existing.status } }
+        );
+      } catch (syncErr) {
+        console.warn('[Sync Watchlist -> Collections]', syncErr.message);
       }
 
-      return res.status(400).json({
-        success: false,
-        message: 'This movie is already in your watchlist!',
+      return res.status(200).json({
+        success: true,
+        message: `Watchlist updated: "${existing.title}" is now marked as ${existing.status}.`,
+        data: existing,
       });
     }
 
@@ -190,6 +202,16 @@ const addToWatchlist = async (req, res, next) => {
       reminderStatus,
       notes: notes || '',
     });
+
+    // Also sync to existing user collections if present
+    try {
+      await Collection.updateMany(
+        { userId: req.user._id, 'movies.tmdbId': watchlistItem.tmdbId },
+        { $set: { 'movies.$.status': watchlistItem.status } }
+      );
+    } catch (syncErr) {
+      console.warn('[Sync Watchlist -> Collections]', syncErr.message);
+    }
 
     res.status(201).json({
       success: true,
