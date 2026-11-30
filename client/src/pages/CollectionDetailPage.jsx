@@ -100,9 +100,9 @@ const CollectionDetailPage = () => {
   }, [openStatusDropdownId]);
 
   // Fetch collection
-  const loadCollection = useCallback(async () => {
+  const loadCollection = useCallback(async (showSkeleton = false) => {
     try {
-      setLoading(true);
+      if (showSkeleton) setLoading(true);
       const res = await getCollectionById(id);
       if (res && res.success && res.data) {
         setCollection(res.data);
@@ -121,7 +121,7 @@ const CollectionDetailPage = () => {
         type: 'error',
       });
     } finally {
-      setLoading(false);
+      if (showSkeleton) setLoading(false);
     }
   }, [id]);
 
@@ -130,7 +130,7 @@ const CollectionDetailPage = () => {
       navigate('/login');
       return;
     }
-    loadCollection();
+    loadCollection(true);
   }, [isAuthenticated, loadCollection, navigate]);
 
   // Handle Edit form submission
@@ -237,7 +237,13 @@ const CollectionDetailPage = () => {
       const res = await addMovieToCollection(id, payload);
       if (res && res.success) {
         setToast({ message: `Added "${movie.title}" to collection.`, type: 'success' });
-        await loadCollection();
+        if (res.data) {
+          setCollection(res.data);
+          const sorted = (res.data.movies || []).sort((a, b) => a.order - b.order);
+          setMoviesList(sorted);
+        } else {
+          await loadCollection(false);
+        }
       }
     } catch (err) {
       setToast({
@@ -257,7 +263,13 @@ const CollectionDetailPage = () => {
       if (res && res.success) {
         setToast({ message: `Removed "${movieToRemove.title}" from collection.`, type: 'success' });
         setMovieToRemove(null);
-        await loadCollection();
+        if (res.data) {
+          setCollection(res.data);
+          const sorted = (res.data.movies || []).sort((a, b) => a.order - b.order);
+          setMoviesList(sorted);
+        } else {
+          await loadCollection(false);
+        }
       }
     } catch (err) {
       setToast({
@@ -275,7 +287,7 @@ const CollectionDetailPage = () => {
       isMovieUnreleased(movieItem.releaseDate, movieItem.title)
     ) {
       setToast({
-        message: `Cannot mark "${movieItem.title}" as ${newStatus} prior to its official release date (${formatToDDMMYYYY(movieItem.releaseDate)}).`,
+        message: `Cannot mark "${movieItem.title}" as ${newStatus} prior to its official release date (${formatToDDMMYYYY(movieItem.releaseDate, movieItem.title)}).`,
         type: 'error',
       });
       return;
@@ -288,7 +300,13 @@ const CollectionDetailPage = () => {
           message: `Updated "${movieItem.title}" status to ${newStatus}.`,
           type: 'success',
         });
-        await loadCollection();
+        if (res.data) {
+          setCollection(res.data);
+          const sorted = (res.data.movies || []).sort((a, b) => a.order - b.order);
+          setMoviesList(sorted);
+        } else {
+          await loadCollection(false);
+        }
       }
     } catch (err) {
       setToast({
@@ -326,7 +344,7 @@ const CollectionDetailPage = () => {
       setToast({ message: 'Movie order saved.', type: 'success' });
     } catch (err) {
       setToast({ message: 'Failed to persist movie order.', type: 'error' });
-      await loadCollection();
+      await loadCollection(false);
     } finally {
       setIsSavingOrder(false);
     }
@@ -351,7 +369,7 @@ const CollectionDetailPage = () => {
       setToast({ message: 'Movie order saved.', type: 'success' });
     } catch (err) {
       setToast({ message: 'Failed to persist movie order.', type: 'error' });
-      await loadCollection();
+      await loadCollection(false);
     } finally {
       setIsSavingOrder(false);
     }
