@@ -224,7 +224,21 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 24px;
+}
+
+.navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  min-width: 0;
+}
+
+.navbar-right {
+  display: flex;
+  align-items: center;
   gap: 16px;
+  flex-shrink: 0;
 }
 
 .brand-logo {
@@ -257,8 +271,10 @@ a {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .nav-link {
@@ -266,7 +282,7 @@ a {
   font-weight: 500;
   font-size: 0.88rem;
   transition: all var(--transition-fast);
-  padding: 6px 13px;
+  padding: 7px 14px;
   border-radius: var(--radius-full);
   display: inline-flex;
   align-items: center;
@@ -370,7 +386,7 @@ a {
 .nav-auth-buttons {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-shrink: 0;
 }
 
@@ -1661,18 +1677,20 @@ select.form-control option {
 .hero-btn-primary {
   background: var(--accent-primary);
   color: #ffffff;
-  padding: 9px 18px;
+  padding: 10px 20px;
   border-radius: var(--radius-md);
   font-weight: 700;
-  font-size: 0.86rem;
-  border: none;
+  font-size: 0.88rem;
+  border: 1px solid transparent;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 8px;
   box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.45);
   transition: all var(--transition-fast);
   text-decoration: none;
+  min-height: 40px;
 }
 
 .hero-btn-primary:hover {
@@ -1684,18 +1702,20 @@ select.form-control option {
 .hero-btn-secondary {
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
-  padding: 9px 16px;
+  padding: 10px 18px;
   border-radius: var(--radius-md);
   font-weight: 600;
-  font-size: 0.86rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 0.88rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 8px;
   transition: all var(--transition-fast);
   text-decoration: none;
   backdrop-filter: blur(8px);
+  min-height: 40px;
 }
 
 .hero-btn-secondary:hover {
@@ -1712,11 +1732,11 @@ select.form-control option {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  background: rgba(8, 12, 20, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 12, 20, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -1724,34 +1744,40 @@ select.form-control option {
   cursor: pointer;
   z-index: 4;
   transition: all var(--transition-fast);
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   line-height: 1;
   backdrop-filter: blur(8px);
 }
 
 .hero-nav-arrow.left {
-  left: 14px;
+  left: 20px;
 }
 
 .hero-nav-arrow.right {
-  right: 14px;
+  right: 20px;
 }
 
 .hero-nav-arrow:hover {
   background: var(--accent-primary);
   border-color: var(--accent-primary);
   transform: translateY(-50%) scale(1.08);
+  box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.5);
 }
 
 .hero-dots-row {
   position: absolute;
-  bottom: 14px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 8px;
   z-index: 5;
+  background: rgba(8, 12, 20, 0.6);
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
 }
 
 .hero-dot {
@@ -1819,14 +1845,15 @@ select.form-control option {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(13, 18, 28, 0.95) 100%);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 12px 14px;
+  padding: 13px 18px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 12px;
   transition: all var(--transition-fast);
   text-decoration: none;
   color: inherit;
-  min-height: 52px;
+  min-height: 54px;
 }
 
 .feature-card-modern:hover {
@@ -1945,15 +1972,23 @@ select.form-control option {
 /* Compact buttons for synchronized movie cards */
 .movie-card-actions {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
+  align-items: center;
 }
 
 .movie-card-actions .btn {
-  font-size: 0.8rem;
-  padding: 6px 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 10px;
+  height: 34px;
+  border-radius: var(--radius-sm);
   white-space: nowrap;
   text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
 /* Release Date Badge for Unreleased Movies (Same Background Color & Style as Rating Tag) */
@@ -2049,19 +2084,18 @@ select.form-control option {
   position: relative;
   display: flex;
   align-items: center;
-  margin: 0 12px;
-  flex: 0 1 260px;
-  min-width: 140px;
-  transition: flex 0.25s ease;
+  width: 290px;
+  height: 38px;
+  transition: width 0.25s ease, box-shadow 0.25s ease;
 }
 
 .nav-search-wrap:focus-within {
-  flex: 0 1 340px;
+  width: 350px;
 }
 
 .nav-search-icon {
   position: absolute;
-  left: 12px;
+  left: 14px;
   color: var(--text-dim);
   pointer-events: none;
   transition: color 0.2s ease;
@@ -2073,14 +2107,20 @@ select.form-control option {
 
 .nav-search-input {
   width: 100%;
+  height: 100%;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-full);
-  padding: 8px 16px 8px 36px;
-  font-size: 0.88rem;
+  padding: 0 16px 0 38px;
+  font-size: 0.86rem;
   color: var(--text-main);
   outline: none;
   transition: all var(--transition-fast);
+}
+
+.nav-search-input::placeholder {
+  color: var(--text-dim);
+  font-size: 0.84rem;
 }
 
 .nav-search-input:focus {
@@ -2651,10 +2691,10 @@ select.form-control option {
   justify-content: center;
   position: relative;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-color);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--text-main);
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -2818,8 +2858,9 @@ select.form-control option {
 .nav-user-pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px 5px 6px;
+  gap: 9px;
+  height: 38px;
+  padding: 0 14px 0 5px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-full);
@@ -2837,8 +2878,8 @@ select.form-control option {
 }
 
 .nav-user-pill-avatar {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   object-fit: cover;
   border: 1.5px solid var(--accent-primary);
@@ -2846,12 +2887,12 @@ select.form-control option {
 }
 
 .nav-user-pill-initial {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent-primary), rgba(var(--accent-rgb), 0.5));
   color: #ffffff;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -2863,7 +2904,7 @@ select.form-control option {
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--text-main);
-  max-width: 120px;
+  max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
