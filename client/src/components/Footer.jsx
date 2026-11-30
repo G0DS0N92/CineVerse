@@ -48,6 +48,7 @@ const Footer = () => {
             <h4 className="footer-col-title">Personal Hub</h4>
             <ul className="footer-nav-list">
               <li><Link to="/watchlist">My Watchlist</Link></li>
+              <li><Link to="/collections">CineCollections</Link></li>
               <li><Link to="/watchlist?tab=Watched">Collectible Passes</Link></li>
               <li><Link to="/reminders">Scheduled Reminders</Link></li>
               <li><Link to="/dashboard">Activity Dashboard</Link></li>
@@ -57,6 +58,7 @@ const Footer = () => {
           <div className="footer-col">
             <h4 className="footer-col-title">Signature Tech</h4>
             <ul className="footer-nav-list">
+              <li><span className="footer-feature-tag">CinePath Narrative Guide</span></li>
               <li><span className="footer-feature-tag">Smart Ambilight</span></li>
               <li><span className="footer-feature-tag">Real-Time Group Lobby</span></li>
               <li><span className="footer-feature-tag">Canvas PNG Exporter</span></li>

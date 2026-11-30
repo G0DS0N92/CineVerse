@@ -4,6 +4,7 @@ import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import ReminderModal from '../components/ReminderModal';
 import TrailerModal from '../components/TrailerModal';
+import CinePathWatchGuide from '../components/CinePathWatchGuide';
 import StreamingAvailabilityMatrix from '../components/StreamingAvailabilityMatrix';
 import MovieCard from '../components/MovieCard';
 import CinemaTicketModal from '../components/CinemaTicketModal';
@@ -638,6 +639,15 @@ const MovieDetailPage = () => {
           </div>
         </div>
       </div>
+
+      {/* CinePath: Intelligent Story Prerequisite Watch Guide */}
+      <CinePathWatchGuide
+        movieId={movie.id}
+        movieTitle={movie.title}
+        moviePoster={movie.poster_path}
+        movieYear={movie.release_date ? movie.release_date.split('-')[0] : ''}
+        onNotification={(message, type) => setToast({ message, type })}
+      />
 
       {/* "Where to Watch" Real-Time Streaming Availability Matrix */}
       <StreamingAvailabilityMatrix

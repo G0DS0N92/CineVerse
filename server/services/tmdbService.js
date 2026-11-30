@@ -323,6 +323,11 @@ const getMovieRecommendations = async (movieId) => {
   return [];
 };
 
+const getTMDBCollection = async (collectionId) => {
+  const data = await fetchFromTMDB(`/collection/${collectionId}`);
+  return data || null;
+};
+
 module.exports = {
   getTrending,
   getNowPlaying,
@@ -336,5 +341,6 @@ module.exports = {
   getMovieWatchProviders,
   getMovieCredits,
   getMovieRecommendations,
+  getTMDBCollection,
   GENRE_MAP,
 };

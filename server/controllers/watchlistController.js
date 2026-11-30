@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Watchlist = require('../models/Watchlist');
+const Collection = require('../models/Collection');
 const User = require('../models/User');
 const { isMovieUnreleased, formatToDDMMYYYY } = require('../utils/releaseDateUtils');
 
@@ -254,6 +255,18 @@ const updateWatchlistItem = async (req, res, next) => {
     }
 
     await item.save();
+
+    // Bi-directionally synchronize viewing status across all user collections containing this movie
+    if (status !== undefined) {
+      try {
+        await Collection.updateMany(
+          { userId: req.user._id, 'movies.tmdbId': item.tmdbId },
+          { $set: { 'movies.$.status': status } }
+        );
+      } catch (syncErr) {
+        console.warn('[Sync Watchlist -> Collections] Error:', syncErr.message);
+      }
+    }
 
     res.status(200).json({
       success: true,

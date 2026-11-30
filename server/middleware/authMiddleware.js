@@ -50,4 +50,28 @@ const protect = async (req, res, next) => {
   }
 };
 
-module.exports = { protect };
+// Optional protect middleware: sets req.user if valid token provided, but doesn't block if missing
+const optionalProtect = async (req, res, next) => {
+  if (req.method === 'OPTIONS') {
+    return next();
+  }
+
+  const authHeader = req.headers.authorization || req.headers.Authorization;
+  if (authHeader && authHeader.startsWith('Bearer')) {
+    try {
+      const token = authHeader.split(' ')[1];
+      const decoded = jwt.verify(
+        token,
+        process.env.JWT_SECRET || 'cineverse_super_secret_jwt_key_2026'
+      );
+      req.user = await User.findById(decoded.id).select('-password');
+    } catch {
+      req.user = null;
+    }
+  } else {
+    req.user = null;
+  }
+  next();
+};
+
+module.exports = { protect, optionalProtect };

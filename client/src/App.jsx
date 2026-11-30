@@ -19,6 +19,9 @@ import SharedWatchlistPage from './pages/SharedWatchlistPage';
 import RemindersPage from './pages/RemindersPage';
 import ProfilePage from './pages/ProfilePage';
 import MovieNightLobbyPage from './pages/MovieNightLobbyPage';
+import CineCollectionsPage from './pages/CineCollectionsPage';
+import CollectionDetailPage from './pages/CollectionDetailPage';
+import SharedCollectionPage from './pages/SharedCollectionPage';
 
 function App() {
   return (
@@ -34,9 +37,11 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/discover" element={<DiscoveryPage />} />
               <Route path="/movies/:id" element={<MovieDetailPage />} />
+              <Route path="/movie/:id" element={<MovieDetailPage />} />
               <Route path="/lobby" element={<MovieNightLobbyPage />} />
               <Route path="/lobby/:code" element={<MovieNightLobbyPage />} />
               <Route path="/shared/watchlist/:userId" element={<SharedWatchlistPage />} />
+              <Route path="/shared/collection/:shareCode" element={<SharedCollectionPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
 
@@ -46,6 +51,22 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <DashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/collections"
+                element={
+                  <ProtectedRoute>
+                    <CineCollectionsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/collections/:id"
+                element={
+                  <ProtectedRoute>
+                    <CollectionDetailPage />
                   </ProtectedRoute>
                 }
               />
