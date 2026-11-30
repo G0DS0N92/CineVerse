@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -7,21 +7,56 @@ import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import ReminderNotificationListener from './components/ReminderNotificationListener';
 
-// Pages
+// Direct Core Entry Pages
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import DiscoveryPage from './pages/DiscoveryPage';
-import MovieDetailPage from './pages/MovieDetailPage';
-import DashboardPage from './pages/DashboardPage';
-import WatchlistPage from './pages/WatchlistPage';
-import SharedWatchlistPage from './pages/SharedWatchlistPage';
-import RemindersPage from './pages/RemindersPage';
-import ProfilePage from './pages/ProfilePage';
-import MovieNightLobbyPage from './pages/MovieNightLobbyPage';
-import CineCollectionsPage from './pages/CineCollectionsPage';
-import CollectionDetailPage from './pages/CollectionDetailPage';
-import SharedCollectionPage from './pages/SharedCollectionPage';
+
+// Lazy Loaded Pages for Performance & Bundle Splitting
+const DiscoveryPage = lazy(() => import('./pages/DiscoveryPage'));
+const MovieDetailPage = lazy(() => import('./pages/MovieDetailPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const WatchlistPage = lazy(() => import('./pages/WatchlistPage'));
+const SharedWatchlistPage = lazy(() => import('./pages/SharedWatchlistPage'));
+const RemindersPage = lazy(() => import('./pages/RemindersPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const MovieNightLobbyPage = lazy(() => import('./pages/MovieNightLobbyPage'));
+const CineCollectionsPage = lazy(() => import('./pages/CineCollectionsPage'));
+const CollectionDetailPage = lazy(() => import('./pages/CollectionDetailPage'));
+const SharedCollectionPage = lazy(() => import('./pages/SharedCollectionPage'));
+
+const RouteLoadingFallback = () => (
+  <div
+    style={{
+      minHeight: '60vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'column',
+      gap: '16px',
+    }}
+  >
+    <div
+      style={{
+        width: '40px',
+        height: '40px',
+        border: '3px solid rgba(var(--accent-rgb), 0.2)',
+        borderTopColor: 'var(--accent-primary)',
+        borderRadius: '50%',
+        animation: 'spin 0.75s linear infinite',
+      }}
+    />
+    <span
+      style={{
+        fontSize: '0.85rem',
+        color: 'var(--text-muted)',
+        letterSpacing: '0.04em',
+      }}
+    >
+      Loading Premiere...
+    </span>
+  </div>
+);
 
 function App() {
   return (
@@ -32,7 +67,8 @@ function App() {
             <ReminderNotificationListener />
             <Navbar />
             <main className="main-content">
-            <Routes>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <Routes>
               {/* Public Routes */}
               <Route path="/" element={<HomePage />} />
               <Route path="/discover" element={<DiscoveryPage />} />
@@ -98,6 +134,7 @@ function App() {
               {/* Catch-all Fallback */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+          </Suspense>
           </main>
           <Footer />
         </div>

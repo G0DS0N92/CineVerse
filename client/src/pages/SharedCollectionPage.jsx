@@ -6,7 +6,7 @@ import Toast from '../components/Toast';
 import { formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w300';
-const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
+const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 
 const SharedCollectionPage = () => {
   const { shareCode } = useParams();

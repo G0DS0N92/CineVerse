@@ -412,21 +412,51 @@ const DiscoveryPage = () => {
           marginBottom: '18px',
         }}
       >
-        {/* Category Buttons */}
+        {/* Segmented Category Tabs Bar */}
         <div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                className={`btn btn-sm ${activeCategory === cat.id && !searchQuery ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => handleCategoryClick(cat)}
-              >
-                {cat.label}
-              </button>
-            ))}
+          <div
+            className="discovery-category-tabs"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              background: 'rgba(0, 0, 0, 0.45)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              borderRadius: '999px',
+              padding: '4px',
+              gap: '4px',
+              flexWrap: 'wrap',
+            }}
+          >
+            {CATEGORIES.map((cat) => {
+              const isActive = activeCategory === cat.id && !searchQuery;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  style={{
+                    background: isActive
+                      ? 'linear-gradient(135deg, var(--accent-primary) 0%, rgba(var(--accent-rgb), 0.8) 100%)'
+                      : 'transparent',
+                    border: 'none',
+                    color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                    fontWeight: isActive ? 700 : 500,
+                    fontSize: '0.84rem',
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    boxShadow: isActive ? '0 0 14px rgba(var(--accent-rgb), 0.4)' : 'none',
+                    whiteSpace: 'nowrap',
+                  }}
+                  onClick={() => handleCategoryClick(cat)}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
           </div>
           {!searchQuery && (
-            <p className="category-subtitle" style={{ margin: '8px 0 0', fontSize: '0.85rem' }}>
+            <p className="category-subtitle" style={{ margin: '8px 0 0 6px', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
               {CATEGORIES.find((c) => c.id === activeCategory)?.subtitle}
             </p>
           )}

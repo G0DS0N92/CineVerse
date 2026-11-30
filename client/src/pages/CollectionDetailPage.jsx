@@ -16,7 +16,7 @@ import Toast from '../components/Toast';
 import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w300';
-const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
+const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 
 const STATUS_OPTIONS = [
   { value: 'Planned to Watch', label: 'Yet to Watch' },

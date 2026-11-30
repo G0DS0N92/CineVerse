@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-const TMDB_LOGO_BASE = 'https://image.tmdb.org/t/p/original';
+const TMDB_LOGO_BASE = 'https://image.tmdb.org/t/p/w154';
 
 // Helper: Determine redirect link for the specific movie on the streaming platform
 export const getProviderRedirectUrl = (providerName, movieTitle, countryCode, justWatchLink) => {

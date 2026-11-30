@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTheme } from '../context/ThemeContext';
 
-const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
+const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w780';
 
 const AMBILIGHT_MODES = [

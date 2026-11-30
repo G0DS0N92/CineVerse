@@ -11,9 +11,9 @@ import CinemaTicketModal from '../components/CinemaTicketModal';
 import Toast from '../components/Toast';
 import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
-const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
+const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
-const TMDB_LOGO_BASE = 'https://image.tmdb.org/t/p/original';
+const TMDB_LOGO_BASE = 'https://image.tmdb.org/t/p/w500';
 
 const MovieDetailPage = () => {
   const { id } = useParams();

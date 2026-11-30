@@ -89,6 +89,41 @@ const GENRE_MAP = {
   37: 'Western',
 };
 
+// In-Memory Response Cache to eliminate redundant external TMDB network latency
+const tmdbCache = new Map();
+const DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes for general discovery/trending lists
+const DETAILS_TTL_MS = 15 * 60 * 1000; // 15 minutes for movie details, credits, videos, and watch providers
+
+const buildCacheKey = (endpoint, params = {}) => {
+  const sorted = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join('&');
+  return `${endpoint}?${sorted}`;
+};
+
+const getCachedData = (key) => {
+  const entry = tmdbCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiry) {
+    tmdbCache.delete(key);
+    return null;
+  }
+  return entry.data;
+};
+
+const setCachedData = (key, data, ttlMs = DEFAULT_TTL_MS) => {
+  // Cap max cache entries to prevent memory bloat
+  if (tmdbCache.size > 600) {
+    const oldestKey = tmdbCache.keys().next().value;
+    tmdbCache.delete(oldestKey);
+  }
+  tmdbCache.set(key, {
+    data,
+    expiry: Date.now() + ttlMs,
+  });
+};
+
 // Helper: Make calls to TMDB API with API Key (supports both v3 key and v4 Bearer token)
 const fetchFromTMDB = async (endpoint, params = {}) => {
   const apiKey = process.env.TMDB_API_KEY;
@@ -96,6 +131,13 @@ const fetchFromTMDB = async (endpoint, params = {}) => {
   if (!apiKey || apiKey === 'your_tmdb_api_key_here') {
     console.warn(`[TMDB Service] No TMDB_API_KEY set. Returning sample data for ${endpoint}`);
     return null;
+  }
+
+  // Check cache first for instant sub-millisecond retrieval
+  const cacheKey = buildCacheKey(endpoint, params);
+  const cached = getCachedData(cacheKey);
+  if (cached) {
+    return cached;
   }
 
   const isBearer = apiKey.startsWith('eyJ');
@@ -113,6 +155,11 @@ const fetchFromTMDB = async (endpoint, params = {}) => {
     headers,
     params: queryParams,
   });
+
+  if (response && response.data) {
+    const ttl = endpoint.includes('/movie/') ? DETAILS_TTL_MS : DEFAULT_TTL_MS;
+    setCachedData(cacheKey, response.data, ttl);
+  }
 
   return response.data;
 };

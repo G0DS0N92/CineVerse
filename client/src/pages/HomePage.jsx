@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { resolveMovieGenres } from '../utils/genreMap';
 import { isMovieUnreleased } from '../utils/releaseDateUtils';
 
-const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
+const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 
 // Curated high-res upcoming movies starting with Avengers: Doomsday as Slide #1
 const DEFAULT_UPCOMING_SLIDES = [
