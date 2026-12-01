@@ -1700,8 +1700,8 @@ select.form-control option {
 
 .cinema-time-popover-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr 0.85fr;
-  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .cinema-time-col-wrap {
@@ -1769,20 +1769,17 @@ select.form-control option {
   box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.5);
 }
 
-.cinema-time-period-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px;
-  background: rgba(5, 8, 14, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 10px;
-  height: 156px;
-  justify-content: center;
+.cinema-time-period-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .cinema-time-period-btn {
-  padding: 12px 0;
+  padding: 8px 0;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
@@ -1806,20 +1803,6 @@ select.form-control option {
   border-color: var(--accent-primary);
   color: #ffffff;
   box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.5);
-}
-
-.cinema-time-presets {
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.cinema-time-presets .preset-pill.active {
-  background: rgba(var(--accent-rgb), 0.22);
-  border-color: var(--accent-primary);
-  color: #ffffff;
 }
 
 /* ========================================================

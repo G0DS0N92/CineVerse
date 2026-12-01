@@ -2,11 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 
 const HOURS_12 = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
 const MINUTES_ALL = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
-const QUICK_TIMES = [
-  { label: '6:00 PM', value: '18:00' },
-  { label: '8:00 PM', value: '20:00' },
-  { label: '9:30 PM', value: '21:30' },
-];
 
 // Convert 24h "HH:MM" -> { hour12, minute, period }
 const parse24hTime = (value) => {
@@ -93,11 +88,6 @@ const CustomTimePicker = ({ value = '20:00', onChange }) => {
     onChange?.(formatTo24h(hour12, minute, nextPeriod));
   };
 
-  const handleSelectPreset = (presetValue) => {
-    onChange?.(presetValue);
-    setIsOpen(false);
-  };
-
   return (
     <div className="cinema-time-picker-wrap" ref={wrapRef}>
       <button
@@ -163,34 +153,17 @@ const CustomTimePicker = ({ value = '20:00', onChange }) => {
                 ))}
               </div>
             </div>
-
-            {/* AM / PM */}
-            <div className="cinema-time-col-wrap period-col">
-              <span className="cinema-time-col-label">PERIOD</span>
-              <div className="cinema-time-period-stack">
-                {['AM', 'PM'].map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`cinema-time-period-btn ${period === p ? 'selected' : ''}`}
-                    onClick={() => handleSelectPeriod(p)}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
-          <div className="cinema-time-presets">
-            {QUICK_TIMES.map((preset) => (
+          <div className="cinema-time-period-row" role="group" aria-label="Select AM or PM">
+            {['AM', 'PM'].map((p) => (
               <button
-                key={preset.value}
+                key={p}
                 type="button"
-                className={`preset-pill ${value === preset.value ? 'active' : ''}`}
-                onClick={() => handleSelectPreset(preset.value)}
+                className={`cinema-time-period-btn ${period === p ? 'selected' : ''}`}
+                onClick={() => handleSelectPeriod(p)}
               >
-                {preset.label}
+                {p}
               </button>
             ))}
           </div>
