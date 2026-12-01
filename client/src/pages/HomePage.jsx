@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import MovieCard from '../components/MovieCard';
@@ -74,6 +74,30 @@ const HomePage = () => {
   const [toast, setToast] = useState(null);
   const [watchlistIds, setWatchlistIds] = useState(new Set());
   const [selectedMovieForReminder, setSelectedMovieForReminder] = useState(null);
+  const [vaultVisible, setVaultVisible] = useState(false);
+  const vaultSectionRef = useRef(null);
+
+  // Trigger staggered entrance reveal when Signature Cinema Experience scrolls into view
+  useEffect(() => {
+    const el = vaultSectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVaultVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setVaultVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Helper: Stylize movie titles with highlighted subtitles
   const renderMovieTitle = (title) => {
@@ -677,7 +701,10 @@ const HomePage = () => {
       {/* ========================================================
           CINEMA VAULT SIGNATURE FEATURES SHOWCASE
           ======================================================== */}
-      <section className="home-vault-section">
+      <section
+        ref={vaultSectionRef}
+        className={`home-vault-section ${vaultVisible ? 'vault-is-visible' : ''}`}
+      >
         <div className="section-header-modern">
           <div className="section-title-wrap">
             <div className="section-title-bar" />
