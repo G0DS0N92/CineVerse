@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import CinemaGlowSwitcher from './CinemaGlowSwitcher';
@@ -26,6 +27,8 @@ const Navbar = () => {
 
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef(null);
+
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const navLinksRef = useRef(null);
   const [navSliderStyle, setNavSliderStyle] = useState({ opacity: 0 });
@@ -73,11 +76,22 @@ const Navbar = () => {
     navigate('/login');
   };
 
-  // Close search dropdown on route change
+  // Close search dropdown and mobile drawer on route change
   useEffect(() => {
     setSearchDropdownOpen(false);
     setMobileSearchOpen(false);
+    setMobileDrawerOpen(false);
   }, [location.pathname, location.search]);
+
+  // Lock body scroll & handle Escape while mobile left drawer is open
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setMobileDrawerOpen(false);
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [mobileDrawerOpen]);
 
   // Close search dropdown on outside click or Escape key
   useEffect(() => {
@@ -189,147 +203,401 @@ const Navbar = () => {
     navigate(`/movies/${movieId}`);
   };
 
-  // Dedicated Mobile Top App Header & Expandable Search Drawer
+  // Dedicated Mobile Top App Header, Left Slide-Out Drawer & Expandable Search
   if (isMobile) {
     return (
-      <header className="navbar mobile-top-nav" ref={searchWrapRef}>
-        <div className="mobile-top-bar">
-          <Link to="/" className="brand-logo mobile-brand-logo">
-            <span className="brand-icon" style={{ display: 'flex', alignItems: 'center' }}>
-              <svg
-                width="23"
-                height="23"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="var(--accent-primary)"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+      <>
+        <header className="navbar mobile-top-nav" ref={searchWrapRef}>
+          <div className="mobile-top-bar">
+            <div className="mobile-top-left">
+              <button
+                type="button"
+                className={`mobile-drawer-toggle-btn ${mobileDrawerOpen ? 'active' : ''}`}
+                onClick={() => setMobileDrawerOpen((prev) => !prev)}
+                aria-label="Open navigation menu"
+                aria-expanded={mobileDrawerOpen}
               >
-                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
-                <line x1="7" y1="2" x2="7" y2="22" />
-                <line x1="17" y1="2" x2="17" y2="22" />
-                <line x1="2" y1="12" x2="22" y2="12" />
-                <line x1="2" y1="7" x2="7" y2="7" />
-                <line x1="2" y1="17" x2="7" y2="17" />
-                <line x1="17" y1="17" x2="22" y2="17" />
-                <line x1="17" y1="7" x2="22" y2="7" />
-              </svg>
-            </span>
-            <span>Cine<span className="brand-highlight">Verse</span></span>
-          </Link>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="12" x2="21" y2="12" />
+                  <line x1="3" y1="18" x2="15" y2="18" />
+                </svg>
+              </button>
 
-          <div className="mobile-top-actions">
-            <button
-              type="button"
-              className={`mobile-icon-btn ${mobileSearchOpen ? 'active' : ''}`}
-              onClick={() => setMobileSearchOpen((prev) => !prev)}
-              aria-label="Search movies"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            </button>
-
-            <CinemaGlowSwitcher />
-
-            {isAuthenticated ? (
-              <Link to="/profile" className="mobile-avatar-btn" aria-label="Open profile">
-                {user?.avatar ? (
-                  <img src={user.avatar} alt={user.name || 'Account'} className="mobile-avatar-img" />
-                ) : (
-                  <span className="mobile-avatar-initial">
-                    {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                  </span>
-                )}
+              <Link to="/" className="brand-logo mobile-brand-logo">
+                <span className="brand-icon" style={{ display: 'flex', alignItems: 'center' }}>
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="var(--accent-primary)"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
+                    <line x1="7" y1="2" x2="7" y2="22" />
+                    <line x1="17" y1="2" x2="17" y2="22" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <line x1="2" y1="7" x2="7" y2="7" />
+                    <line x1="2" y1="17" x2="7" y2="17" />
+                    <line x1="17" y1="17" x2="22" y2="17" />
+                    <line x1="17" y1="7" x2="22" y2="7" />
+                  </svg>
+                </span>
+                <span>Cine<span className="brand-highlight">Verse</span></span>
               </Link>
-            ) : (
-              <Link to="/register" className="btn btn-primary btn-sm mobile-signup-btn">
-                Join
-              </Link>
-            )}
-          </div>
-        </div>
+            </div>
 
-        {mobileSearchOpen && (
-          <div className="mobile-search-panel">
-            <form onSubmit={handleSearchSubmit} className="mobile-search-form">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="mobile-search-form-icon">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="text"
-                placeholder="Search movies, actors, genres..."
-                value={navSearch}
-                onFocus={() => setSearchDropdownOpen(true)}
-                onChange={(e) => {
-                  setNavSearch(e.target.value);
-                  setSearchDropdownOpen(true);
-                }}
-                className="mobile-search-input"
-                autoFocus
+            <div className="mobile-top-actions">
+              <button
+                type="button"
+                className={`mobile-icon-btn ${mobileSearchOpen ? 'active' : ''}`}
+                onClick={() => setMobileSearchOpen((prev) => !prev)}
                 aria-label="Search movies"
-              />
-              {navSearch && (
-                <button
-                  type="button"
-                  className="mobile-search-clear"
-                  onClick={() => setNavSearch('')}
-                  aria-label="Clear search"
-                >
-                  &times;
-                </button>
-              )}
-            </form>
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </button>
 
-            {searchDropdownOpen && navSearch.trim().length >= 2 && (
-              <div className="mobile-search-results" role="listbox">
-                {isSearching ? (
-                  <div className="nav-search-dropdown-state">Searching movies...</div>
-                ) : searchResults.length === 0 ? (
-                  <div className="nav-search-dropdown-state">No movies found for "{navSearch.trim()}"</div>
-                ) : (
-                  <>
-                    {searchResults.map((m) => {
-                      const unreleased = isMovieUnreleased(m.release_date, m.title);
-                      const thumbUrl = m.poster_path ? `${TMDB_THUMB_BASE}${m.poster_path}` : '/placeholder-poster.png';
-                      const yearText = m.release_date ? m.release_date.split('-')[0] : 'TBD';
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          className="nav-search-suggestion"
-                          onClick={() => handleSelectSuggestion(m.id)}
-                        >
-                          <img
-                            src={thumbUrl}
-                            alt={m.title}
-                            className="nav-search-suggestion-thumb"
-                            onError={(e) => {
-                              e.target.src = '/placeholder-poster.png';
-                            }}
-                          />
-                          <div className="nav-search-suggestion-info">
-                            <div className="nav-search-suggestion-title">{m.title}</div>
-                            <div className="nav-search-suggestion-meta">
-                              <span>{unreleased ? `Premieres ${formatToDDMMYYYY(m.release_date, m.title)}` : yearText}</span>
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                    <button type="button" className="nav-search-view-all" onClick={handleSearchSubmit}>
-                      See all results &rarr;
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
+              <CinemaGlowSwitcher />
+
+              {isAuthenticated ? (
+                <Link to="/profile" className="mobile-avatar-btn" aria-label="Open profile">
+                  {user?.avatar ? (
+                    <img src={user.avatar} alt={user.name || 'Account'} className="mobile-avatar-img" />
+                  ) : (
+                    <span className="mobile-avatar-initial">
+                      {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                    </span>
+                  )}
+                </Link>
+              ) : (
+                <Link to="/login" className="btn btn-primary btn-sm mobile-signup-btn">
+                  Sign In
+                </Link>
+              )}
+            </div>
           </div>
-        )}
-      </header>
+
+          {mobileSearchOpen && (
+            <div className="mobile-search-panel">
+              <form onSubmit={handleSearchSubmit} className="mobile-search-form">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="mobile-search-form-icon">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Search movies, actors, genres..."
+                  value={navSearch}
+                  onFocus={() => setSearchDropdownOpen(true)}
+                  onChange={(e) => {
+                    setNavSearch(e.target.value);
+                    setSearchDropdownOpen(true);
+                  }}
+                  className="mobile-search-input"
+                  autoFocus
+                  aria-label="Search movies"
+                />
+                {navSearch && (
+                  <button
+                    type="button"
+                    className="mobile-search-clear"
+                    onClick={() => setNavSearch('')}
+                    aria-label="Clear search"
+                  >
+                    &times;
+                  </button>
+                )}
+              </form>
+
+              {searchDropdownOpen && navSearch.trim().length >= 2 && (
+                <div className="mobile-search-results" role="listbox">
+                  {isSearching ? (
+                    <div className="nav-search-dropdown-state">Searching movies...</div>
+                  ) : searchResults.length === 0 ? (
+                    <div className="nav-search-dropdown-state">No movies found for "{navSearch.trim()}"</div>
+                  ) : (
+                    <>
+                      {searchResults.map((m) => {
+                        const unreleased = isMovieUnreleased(m.release_date, m.title);
+                        const thumbUrl = m.poster_path ? `${TMDB_THUMB_BASE}${m.poster_path}` : '/placeholder-poster.png';
+                        const yearText = m.release_date ? m.release_date.split('-')[0] : 'TBD';
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            className="nav-search-suggestion"
+                            onClick={() => handleSelectSuggestion(m.id)}
+                          >
+                            <img
+                              src={thumbUrl}
+                              alt={m.title}
+                              className="nav-search-suggestion-thumb"
+                              onError={(e) => {
+                                e.target.src = '/placeholder-poster.png';
+                              }}
+                            />
+                            <div className="nav-search-suggestion-info">
+                              <div className="nav-search-suggestion-title">{m.title}</div>
+                              <div className="nav-search-suggestion-meta">
+                                <span>{unreleased ? `Premieres ${formatToDDMMYYYY(m.release_date, m.title)}` : yearText}</span>
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                      <button type="button" className="nav-search-view-all" onClick={handleSearchSubmit}>
+                        See all results &rarr;
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </header>
+
+        {/* Left-Side Mobile Navigation Drawer (Mobile Only) */}
+        {mobileDrawerOpen &&
+          createPortal(
+            <div className="mobile-drawer-backdrop" onClick={() => setMobileDrawerOpen(false)}>
+              <aside
+                className="mobile-drawer-panel"
+                role="dialog"
+                aria-label="Mobile navigation drawer"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mobile-drawer-header">
+                  <Link to="/" className="brand-logo mobile-brand-logo" onClick={() => setMobileDrawerOpen(false)}>
+                    <span className="brand-icon" style={{ display: 'flex', alignItems: 'center' }}>
+                      <svg
+                        width="22"
+                        height="22"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="var(--accent-primary)"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
+                        <line x1="7" y1="2" x2="7" y2="22" />
+                        <line x1="17" y1="2" x2="17" y2="22" />
+                        <line x1="2" y1="12" x2="22" y2="12" />
+                        <line x1="2" y1="7" x2="7" y2="7" />
+                        <line x1="2" y1="17" x2="7" y2="17" />
+                        <line x1="17" y1="17" x2="22" y2="17" />
+                        <line x1="17" y1="7" x2="22" y2="7" />
+                      </svg>
+                    </span>
+                    <span>Cine<span className="brand-highlight">Verse</span></span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    className="mobile-drawer-close"
+                    onClick={() => setMobileDrawerOpen(false)}
+                    aria-label="Close navigation menu"
+                  >
+                    &times;
+                  </button>
+                </div>
+
+                {isAuthenticated ? (
+                  <Link
+                    to="/profile"
+                    className="mobile-drawer-user"
+                    onClick={() => setMobileDrawerOpen(false)}
+                  >
+                    {user?.avatar ? (
+                      <img src={user.avatar} alt={user.name || 'Account'} className="mobile-drawer-avatar" />
+                    ) : (
+                      <div className="mobile-drawer-initial">
+                        {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                      </div>
+                    )}
+                    <div className="mobile-drawer-user-info">
+                      <div className="mobile-drawer-user-name">{user?.name || 'Account'}</div>
+                      {user?.email && <div className="mobile-drawer-user-email">{user.email}</div>}
+                    </div>
+                  </Link>
+                ) : (
+                  <div className="mobile-drawer-auth-cta">
+                    <Link to="/login" className="btn btn-outline btn-sm" onClick={() => setMobileDrawerOpen(false)}>
+                      Sign In
+                    </Link>
+                    <Link to="/register" className="btn btn-primary btn-sm" onClick={() => setMobileDrawerOpen(false)}>
+                      Get Started
+                    </Link>
+                  </div>
+                )}
+
+                <div className="mobile-drawer-scroll">
+                  <div className="mobile-drawer-section-label">Explore</div>
+                  <nav className="mobile-drawer-nav" aria-label="Primary categories">
+                    <NavLink to="/" end className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                        <polyline points="9 22 9 12 15 12 15 22" />
+                      </svg>
+                      <span>Home</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/discover"
+                      className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}
+                      onTouchStart={() => preloadRoute('/discover')}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="10" />
+                        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                      </svg>
+                      <span>Discover</span>
+                    </NavLink>
+
+                    {!isAuthenticated && (
+                      <NavLink
+                        to="/lobby"
+                        className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}
+                        onTouchStart={() => preloadRoute('/lobby')}
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                        <span>Movie Night</span>
+                      </NavLink>
+                    )}
+                  </nav>
+
+                  {isAuthenticated && (
+                    <>
+                      <div className="mobile-drawer-section-label">Library</div>
+                      <nav className="mobile-drawer-nav" aria-label="Library categories">
+                        <NavLink
+                          to="/dashboard"
+                          className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}
+                          onTouchStart={() => preloadRoute('/dashboard')}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="3" width="7" height="7" />
+                            <rect x="14" y="3" width="7" height="7" />
+                            <rect x="14" y="14" width="7" height="7" />
+                            <rect x="3" y="14" width="7" height="7" />
+                          </svg>
+                          <span>Dashboard</span>
+                        </NavLink>
+
+                        <NavLink
+                          to="/watchlist"
+                          className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}
+                          onTouchStart={() => preloadRoute('/watchlist')}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                          </svg>
+                          <span>Watchlist</span>
+                        </NavLink>
+
+                        <NavLink
+                          to="/collections"
+                          className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}
+                          onTouchStart={() => preloadRoute('/collections')}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                            <polyline points="2 17 12 22 22 17" />
+                            <polyline points="2 12 12 17 22 12" />
+                          </svg>
+                          <span>Collections</span>
+                        </NavLink>
+                      </nav>
+
+                      <div className="mobile-drawer-section-label">More</div>
+                      <nav className="mobile-drawer-nav" aria-label="More categories">
+                        <NavLink
+                          to="/reminders"
+                          className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}
+                          onTouchStart={() => preloadRoute('/reminders')}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                          </svg>
+                          <span>Reminders</span>
+                        </NavLink>
+
+                        <NavLink
+                          to="/lobby"
+                          className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}
+                          onTouchStart={() => preloadRoute('/lobby')}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                          </svg>
+                          <span>Movie Night</span>
+                        </NavLink>
+
+                        <Link to="/watchlist?tab=Watched" className="mobile-drawer-link">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="2" y="2" width="20" height="20" rx="2" />
+                            <line x1="7" y1="2" x2="7" y2="22" />
+                            <line x1="17" y1="2" x2="17" y2="22" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                          </svg>
+                          <span>Ticket Passes</span>
+                        </Link>
+
+                        <NavLink
+                          to="/profile"
+                          className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}
+                          onTouchStart={() => preloadRoute('/profile')}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                          </svg>
+                          <span>Profile & Settings</span>
+                        </NavLink>
+                      </nav>
+                    </>
+                  )}
+                </div>
+
+                {isAuthenticated && (
+                  <div className="mobile-drawer-footer">
+                    <button
+                      type="button"
+                      className="mobile-drawer-signout"
+                      onClick={() => {
+                        setMobileDrawerOpen(false);
+                        handleLogout();
+                      }}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                      </svg>
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                )}
+              </aside>
+            </div>,
+            document.body
+          )}
+      </>
     );
   }
 

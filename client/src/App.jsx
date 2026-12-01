@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
-import MobileBottomNav from './components/MobileBottomNav';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import ReminderNotificationListener from './components/ReminderNotificationListener';
@@ -164,7 +163,6 @@ function App() {
               </ErrorBoundary>
             </main>
             <Footer />
-            <MobileBottomNav />
           </div>
         </Router>
       </AuthProvider>
