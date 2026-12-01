@@ -56,6 +56,8 @@ export const AuthProvider = ({ children }) => {
       age: age ? Number(age) : null,
     });
     if (data.success) {
+      API.invalidateCache('/watchlist');
+      API.invalidateCache('/cinepath');
       setToken(data.token);
       setUser(data.user);
       sessionStorage.setItem('cineverse_is_new_user', 'true');
@@ -69,6 +71,8 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const { data } = await API.post('/auth/login', { email, password });
     if (data.success) {
+      API.invalidateCache('/watchlist');
+      API.invalidateCache('/cinepath');
       setToken(data.token);
       setUser(data.user);
       sessionStorage.removeItem('cineverse_is_new_user');
@@ -80,6 +84,8 @@ export const AuthProvider = ({ children }) => {
 
   // Logout user
   const logout = () => {
+    API.invalidateCache('/watchlist');
+    API.invalidateCache('/cinepath');
     setUser(null);
     setToken(null);
     sessionStorage.removeItem('cineverse_is_new_user');

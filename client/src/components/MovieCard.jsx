@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import CinemaTicketModal from './CinemaTicketModal';
 import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
+import API from '../services/api';
 
 const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/w342';
 
@@ -76,6 +77,9 @@ const MovieCard = ({
   return (
     <div
       className={`movie-card ${dropdownOpen ? 'dropdown-active' : ''}`}
+      onMouseEnter={() => {
+        if (id) API.prefetch(`/movies/${id}`);
+      }}
       style={{
         zIndex: dropdownOpen ? 999 : undefined,
         overflow: dropdownOpen ? 'visible' : undefined,

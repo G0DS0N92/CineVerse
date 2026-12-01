@@ -65,86 +65,105 @@ const MovieDetailPage = () => {
   };
 
   useEffect(() => {
+    let isCancelled = false;
+
     const fetchDetailsAndExtras = async () => {
       setLoading(true);
       setProvidersLoading(true);
       setCinepathLoading(true);
-      try {
-        // Fast-path: Aggregated single-roundtrip movie details + CinePath
-        const [detailsRes, cinepathRes] = await Promise.allSettled([
-          API.get(`/movies/${id}`),
-          API.get(`/cinepath/${id}`),
-        ]);
 
-        if (detailsRes.status === 'fulfilled' && detailsRes.value.data.success) {
-          const movieData = detailsRes.value.data.data;
-          setMovie(movieData);
+      // Fire movie details and CinePath in parallel, rendering movie details immediately on arrival
+      const detailsPromise = API.get(`/movies/${id}`)
+        .then((res) => {
+          if (isCancelled) return;
+          if (res?.data?.success) {
+            const movieData = res.data.data;
+            setMovie(movieData);
 
-          // Populate aggregated sub-resources instantly from the parent payload (0ms waterfall)
-          if (movieData.creditsData) {
-            setCredits(movieData.creditsData);
-          }
-          if (movieData.videosData && movieData.videosData.length > 0) {
-            setTrailerKey(movieData.videosData[0].key);
-          } else {
-            setTrailerKey(null);
-          }
-          if (movieData.recommendationsData) {
-            setRecommendations(movieData.recommendationsData);
-          }
-          if (movieData.watchProvidersData) {
-            const allResults = movieData.watchProvidersData.results || {};
-            setWatchProviders(allResults);
-            if (!allResults.IN && allResults.US) {
-              setSelectedCountry('US');
+            if (movieData.creditsData) {
+              setCredits(movieData.creditsData);
             }
-            setProvidersLoading(false);
-          }
-
-          // Fallback only if server response lacked aggregated fields
-          if (!movieData.creditsData || !movieData.watchProvidersData) {
-            const [videosRes, providersRes, creditsRes, recsRes] = await Promise.allSettled([
-              API.get(`/movies/${id}/videos`),
-              API.get(`/movies/${id}/watch-providers`),
-              API.get(`/movies/${id}/credits`),
-              API.get(`/movies/${id}/recommendations`),
-            ]);
-
-            if (videosRes.status === 'fulfilled' && videosRes.value.data.success) {
-              const videos = videosRes.value.data.data || [];
-              setTrailerKey(videos.length > 0 ? videos[0].key : null);
+            if (movieData.videosData && movieData.videosData.length > 0) {
+              setTrailerKey(movieData.videosData[0].key);
+            } else {
+              setTrailerKey(null);
             }
-            if (providersRes.status === 'fulfilled' && providersRes.value.data.success) {
-              const allResults = providersRes.value.data.data?.results || {};
+            if (movieData.recommendationsData) {
+              setRecommendations(movieData.recommendationsData);
+            }
+            if (movieData.watchProvidersData) {
+              const allResults = movieData.watchProvidersData.results || {};
               setWatchProviders(allResults);
               if (!allResults.IN && allResults.US) {
                 setSelectedCountry('US');
               }
+              setProvidersLoading(false);
             }
-            if (creditsRes.status === 'fulfilled' && creditsRes.value.data.success) {
-              setCredits(creditsRes.value.data.data);
-            }
-            if (recsRes.status === 'fulfilled' && recsRes.value.data.success) {
-              setRecommendations(recsRes.value.data.data || []);
+
+            if (!movieData.creditsData || !movieData.watchProvidersData) {
+              Promise.allSettled([
+                API.get(`/movies/${id}/videos`),
+                API.get(`/movies/${id}/watch-providers`),
+                API.get(`/movies/${id}/credits`),
+                API.get(`/movies/${id}/recommendations`),
+              ]).then(([videosRes, providersRes, creditsRes, recsRes]) => {
+                if (isCancelled) return;
+                if (videosRes.status === 'fulfilled' && videosRes.value.data.success) {
+                  const videos = videosRes.value.data.data || [];
+                  setTrailerKey(videos.length > 0 ? videos[0].key : null);
+                }
+                if (providersRes.status === 'fulfilled' && providersRes.value.data.success) {
+                  const allResults = providersRes.value.data.data?.results || {};
+                  setWatchProviders(allResults);
+                  if (!allResults.IN && allResults.US) {
+                    setSelectedCountry('US');
+                  }
+                }
+                if (creditsRes.status === 'fulfilled' && creditsRes.value.data.success) {
+                  setCredits(creditsRes.value.data.data);
+                }
+                if (recsRes.status === 'fulfilled' && recsRes.value.data.success) {
+                  setRecommendations(recsRes.value.data.data || []);
+                }
+                setProvidersLoading(false);
+              });
             }
           }
-        }
+        })
+        .catch((err) => {
+          console.error('Error fetching movie data', err);
+        })
+        .finally(() => {
+          if (!isCancelled) {
+            setLoading(false);
+            setProvidersLoading(false);
+          }
+        });
 
-        if (cinepathRes.status === 'fulfilled' && cinepathRes.value.data.success) {
-          setCinepathData(cinepathRes.value.data.data);
-        } else {
-          setCinepathData(null);
-        }
-      } catch (err) {
-        console.error('Error fetching movie data', err);
-      } finally {
-        setLoading(false);
-        setProvidersLoading(false);
-        setCinepathLoading(false);
-      }
+      const cinepathPromise = API.get(`/cinepath/${id}`)
+        .then((res) => {
+          if (isCancelled) return;
+          if (res?.data?.success) {
+            setCinepathData(res.data.data);
+          } else {
+            setCinepathData(null);
+          }
+        })
+        .catch(() => {
+          if (!isCancelled) setCinepathData(null);
+        })
+        .finally(() => {
+          if (!isCancelled) setCinepathLoading(false);
+        });
+
+      await Promise.allSettled([detailsPromise, cinepathPromise]);
     };
 
     fetchDetailsAndExtras();
+
+    return () => {
+      isCancelled = true;
+    };
   }, [id]);
 
   // Check if current movie is already in user's watchlist
@@ -161,7 +180,7 @@ const MovieDetailPage = () => {
         if (data.success && Array.isArray(data.data)) {
           const idSet = new Set(data.data.map((item) => item.tmdbId));
           setWatchlistIds(idSet);
-          const currentTmdbId = Number(id) || movie?.id;
+          const currentTmdbId = Number(id);
           setIsInWatchlist(idSet.has(currentTmdbId));
           const match = data.data.find((item) => item.tmdbId === currentTmdbId);
           setWatchlistItem(match || null);
@@ -172,7 +191,7 @@ const MovieDetailPage = () => {
     };
 
     checkWatchlistStatus();
-  }, [movie, isAuthenticated, id]);
+  }, [isAuthenticated, id]);
 
   // Add Recommended Movie to Watchlist
   const handleRecAddToWatchlist = async (recMovie) => {

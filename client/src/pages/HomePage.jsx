@@ -102,6 +102,10 @@ const HomePage = () => {
           setTrendingMovies(trendRes.value.data.data.slice(0, 6)); // Top 6 trending
         }
 
+        // Silently warm Discover categories once Home renders
+        API.prefetch('/movies/now-playing?page=1');
+        API.prefetch('/movies/top-rated?page=1');
+
         if (upRes.status === 'fulfilled' && upRes.value.data.success && Array.isArray(upRes.value.data.data)) {
           const upList = upRes.value.data.data;
           // Filter to high-popularity blockbuster upcoming titles with backdrops
@@ -323,6 +327,8 @@ const HomePage = () => {
             src={`${TMDB_BACKDROP_BASE}${activeSlide.backdrop_path}`}
             alt={activeSlide.title}
             className="hero-backdrop-img"
+            fetchPriority="high"
+            decoding="async"
           />
           <div className="hero-backdrop-overlay" />
         </div>

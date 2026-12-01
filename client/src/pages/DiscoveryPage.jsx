@@ -163,6 +163,15 @@ const DiscoveryPage = () => {
           if (unique.length === 0 || unique.length < 10) {
             setHasMore(false);
           }
+
+          // Silently prefetch sibling discovery tabs so tab switching is instant
+          if (!searchQuery.trim()) {
+            CATEGORIES.forEach((cat) => {
+              if (cat.id !== activeCategory) {
+                API.prefetch(`/movies/${cat.id}?page=1`);
+              }
+            });
+          }
         }
       } catch (err) {
         console.error('Error fetching discovery movies', err);
@@ -171,10 +180,17 @@ const DiscoveryPage = () => {
       }
     };
 
-    // Debounce search by 300ms
+    // Fetch immediately when browsing categories; debounce only when typing a search query
+    if (!searchQuery.trim()) {
+      fetchInitialMovies();
+      return () => {
+        isCancelled = true;
+      };
+    }
+
     const timer = setTimeout(() => {
       fetchInitialMovies();
-    }, 300);
+    }, 250);
 
     return () => {
       isCancelled = true;

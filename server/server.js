@@ -11,6 +11,7 @@ const lobbyRoutes = require('./routes/lobbyRoutes');
 const collectionRoutes = require('./routes/collectionRoutes');
 const cinepathRoutes = require('./routes/cinepathRoutes');
 const { seedCinePathDependencies } = require('./services/cinepathSeedData');
+const { warmMovieCaches } = require('./services/tmdbService');
 
 const app = express();
 
@@ -30,8 +31,12 @@ app.options('*', cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
-// Ensure MongoDB Atlas connection is active for each incoming request
+// Ensure MongoDB Atlas connection is active only for routes backed by MongoDB
+// Public TMDB movie endpoints bypass DB waits for sub-second responses
 app.use(async (req, res, next) => {
+  if (req.path.startsWith('/api/movies') || req.path === '/api/health') {
+    return next();
+  }
   try {
     await connectDB();
     next();
@@ -87,6 +92,7 @@ if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
   app.listen(PORT, async () => {
     console.log(`[CineVerse Server] running on port ${PORT}`);
     console.log(`[Health check] available at http://localhost:${PORT}/api/health`);
+    warmMovieCaches();
     try {
       await connectDB();
       await seedCinePathDependencies();

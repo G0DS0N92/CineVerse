@@ -1,6 +1,23 @@
 const axios = require('axios');
+const https = require('https');
 
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+
+// Persistent IPv4 HTTP/TLS keep-alive pool avoids IPv6 stalls/resets and repeated handshakes
+const tmdbHttpsAgent = new https.Agent({
+  keepAlive: true,
+  keepAliveMsecs: 30000,
+  maxSockets: 30,
+  maxFreeSockets: 10,
+  family: 4,
+});
+
+const tmdbClient = axios.create({
+  baseURL: TMDB_BASE_URL,
+  timeout: 6500,
+  family: 4,
+  httpsAgent: tmdbHttpsAgent,
+});
 
 // Fallback mock movies used ONLY when TMDB_API_KEY is not yet added in .env
 // This prevents server crashing and allows initial testing
@@ -89,10 +106,13 @@ const GENRE_MAP = {
   37: 'Western',
 };
 
-// In-Memory Response Cache to eliminate redundant external TMDB network latency
+// In-Memory Stale-While-Revalidate Cache & In-Flight Request Deduplication
 const tmdbCache = new Map();
-const DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes for general discovery/trending lists
-const DETAILS_TTL_MS = 15 * 60 * 1000; // 15 minutes for movie details, credits, videos, and watch providers
+const inflightRequests = new Map();
+const DEFAULT_TTL_MS = 10 * 60 * 1000; // 10 minutes fresh window for discovery/trending lists
+const DEFAULT_STALE_MS = 60 * 60 * 1000; // Serve stale immediately up to 60 minutes while refreshing
+const DETAILS_TTL_MS = 30 * 60 * 1000; // 30 minutes fresh window for movie details
+const DETAILS_STALE_MS = 2 * 60 * 60 * 1000; // 2 hours stale window for movie details
 
 const buildCacheKey = (endpoint, params = {}) => {
   const sorted = Object.keys(params)
@@ -102,42 +122,36 @@ const buildCacheKey = (endpoint, params = {}) => {
   return `${endpoint}?${sorted}`;
 };
 
-const getCachedData = (key) => {
+const getCachedEntry = (key) => {
   const entry = tmdbCache.get(key);
   if (!entry) return null;
-  if (Date.now() > entry.expiry) {
+  const now = Date.now();
+  if (now > entry.staleUntil) {
     tmdbCache.delete(key);
     return null;
   }
-  return entry.data;
+  return {
+    data: entry.data,
+    isFresh: now <= entry.expiry,
+  };
 };
 
-const setCachedData = (key, data, ttlMs = DEFAULT_TTL_MS) => {
-  // Cap max cache entries to prevent memory bloat
-  if (tmdbCache.size > 600) {
+const setCachedData = (key, data, ttlMs = DEFAULT_TTL_MS, staleMs = DEFAULT_STALE_MS) => {
+  if (tmdbCache.size > 800) {
     const oldestKey = tmdbCache.keys().next().value;
     tmdbCache.delete(oldestKey);
   }
+  const now = Date.now();
   tmdbCache.set(key, {
     data,
-    expiry: Date.now() + ttlMs,
+    expiry: now + ttlMs,
+    staleUntil: now + staleMs,
   });
 };
 
-// Helper: Make calls to TMDB API with API Key (supports both v3 key and v4 Bearer token)
-const fetchFromTMDB = async (endpoint, params = {}) => {
-  const apiKey = process.env.TMDB_API_KEY;
-
-  if (!apiKey || apiKey === 'your_tmdb_api_key_here') {
-    console.warn(`[TMDB Service] No TMDB_API_KEY set. Returning sample data for ${endpoint}`);
-    return null;
-  }
-
-  // Check cache first for instant sub-millisecond retrieval
-  const cacheKey = buildCacheKey(endpoint, params);
-  const cached = getCachedData(cacheKey);
-  if (cached) {
-    return cached;
+const performTMDBRequest = async (endpoint, params, cacheKey, apiKey) => {
+  if (inflightRequests.has(cacheKey)) {
+    return inflightRequests.get(cacheKey);
   }
 
   const isBearer = apiKey.startsWith('eyJ');
@@ -151,21 +165,82 @@ const fetchFromTMDB = async (endpoint, params = {}) => {
     queryParams.api_key = apiKey;
   }
 
-  const response = await axios.get(`${TMDB_BASE_URL}${endpoint}`, {
-    headers,
-    params: queryParams,
-  });
+  const executeWithRetry = async (attempt = 0) => {
+    try {
+      return await tmdbClient.get(endpoint, { headers, params: queryParams });
+    } catch (err) {
+      const transient =
+        err.code === 'ECONNRESET' ||
+        err.code === 'ETIMEDOUT' ||
+        err.code === 'ECONNABORTED' ||
+        (err.response && err.response.status >= 500);
+      if (transient && attempt < 2) {
+        return executeWithRetry(attempt + 1);
+      }
+      throw err;
+    }
+  };
 
-  if (response && response.data) {
-    const ttl = endpoint.includes('/movie/') ? DETAILS_TTL_MS : DEFAULT_TTL_MS;
-    setCachedData(cacheKey, response.data, ttl);
+  const reqPromise = executeWithRetry()
+    .then((response) => {
+      if (response && response.data) {
+        const isDetails = endpoint.includes('/movie/') && !endpoint.includes('/movie/now_playing') && !endpoint.includes('/movie/popular') && !endpoint.includes('/movie/top_rated');
+        const ttl = isDetails ? DETAILS_TTL_MS : DEFAULT_TTL_MS;
+        const stale = isDetails ? DETAILS_STALE_MS : DEFAULT_STALE_MS;
+        setCachedData(cacheKey, response.data, ttl, stale);
+      }
+      return response.data;
+    })
+    .finally(() => {
+      inflightRequests.delete(cacheKey);
+    });
+
+  inflightRequests.set(cacheKey, reqPromise);
+  return reqPromise;
+};
+
+// Helper: Make calls to TMDB API with Stale-While-Revalidate + In-Flight Deduplication
+const fetchFromTMDB = async (endpoint, params = {}) => {
+  const apiKey = process.env.TMDB_API_KEY;
+
+  if (!apiKey || apiKey === 'your_tmdb_api_key_here') {
+    console.warn(`[TMDB Service] No TMDB_API_KEY set. Returning sample data for ${endpoint}`);
+    return null;
   }
 
-  return response.data;
+  const cacheKey = buildCacheKey(endpoint, params);
+  const cached = getCachedEntry(cacheKey);
+  if (cached) {
+    if (!cached.isFresh) {
+      // Refresh stale entry silently in background without blocking user response
+      performTMDBRequest(endpoint, params, cacheKey, apiKey).catch(() => {});
+    }
+    return cached.data;
+  }
+
+  return performTMDBRequest(endpoint, params, cacheKey, apiKey);
+};
+
+// Pre-warm core discovery feeds (throttled to max once every 5 minutes)
+let lastWarmTime = 0;
+const warmMovieCaches = () => {
+  const now = Date.now();
+  if (now - lastWarmTime < 5 * 60 * 1000) return;
+  lastWarmTime = now;
+
+  Promise.allSettled([
+    getTrending('week', 1),
+    getNowPlaying(1),
+    getUpcoming(1),
+    getTopRated(1),
+    getPopular(1),
+    getGenres(),
+  ]).catch(() => {});
 };
 
 // Service Methods
 const getTrending = async (timeWindow = 'week', page = 1) => {
+  if (page === 1) warmMovieCaches();
   const data = await fetchFromTMDB(`/trending/movie/${timeWindow}`, { page });
   return data ? data.results : FALLBACK_MOVIES;
 };
@@ -458,5 +533,6 @@ module.exports = {
   getMovieCredits,
   getMovieRecommendations,
   getTMDBCollection,
+  warmMovieCaches,
   GENRE_MAP,
 };
