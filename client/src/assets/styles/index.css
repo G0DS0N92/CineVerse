@@ -1941,8 +1941,8 @@ select.form-control option {
 .hero-content-left {
   position: relative;
   z-index: 2;
-  max-width: 660px;
-  padding: 34px 28px 34px 72px;
+  max-width: 680px;
+  padding: 34px 28px 34px 88px;
   display: flex;
   flex-direction: column;
 }
@@ -2070,8 +2070,8 @@ select.form-control option {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: rgba(8, 12, 20, 0.75);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -2088,11 +2088,11 @@ select.form-control option {
 }
 
 .hero-nav-arrow.left {
-  left: 20px;
+  left: 16px;
 }
 
 .hero-nav-arrow.right {
-  right: 20px;
+  right: 16px;
 }
 
 .hero-nav-arrow:hover {
