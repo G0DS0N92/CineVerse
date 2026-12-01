@@ -88,10 +88,58 @@ const DiscoveryPage = () => {
   const [toast, setToast] = useState(null);
   const [watchlistIds, setWatchlistIds] = useState(new Set());
   const observerTarget = React.useRef(null);
+  const gridRef = React.useRef(null);
   const isFetchingRef = React.useRef(false);
   const pageRef = React.useRef(1);
   const activeCategoryRef = React.useRef(activeCategory);
   const searchQueryRef = React.useRef(searchQuery);
+
+  const [columnsPerRow, setColumnsPerRow] = useState(() => {
+    if (typeof window === 'undefined') return 6;
+    const w = window.innerWidth;
+    if (w <= 340) return 1;
+    if (w <= 540) return 2;
+    if (w <= 800) return 3;
+    const containerW = Math.min(w * 0.94, 1720);
+    return Math.max(1, Math.floor((containerW + 18) / (210 + 18)));
+  });
+
+  useEffect(() => {
+    const updateCols = () => {
+      if (gridRef.current) {
+        const computed = window.getComputedStyle(gridRef.current).gridTemplateColumns;
+        if (computed && computed !== 'none') {
+          const trackCount = computed.trim().split(/\s+/).length;
+          if (trackCount > 0) {
+            setColumnsPerRow(trackCount);
+            return;
+          }
+        }
+      }
+      const w = window.innerWidth;
+      if (w <= 340) setColumnsPerRow(1);
+      else if (w <= 540) setColumnsPerRow(2);
+      else if (w <= 800) setColumnsPerRow(3);
+      else {
+        const containerW = Math.min(w * 0.94, 1720);
+        setColumnsPerRow(Math.max(1, Math.floor((containerW + 18) / (210 + 18))));
+      }
+    };
+
+    updateCols();
+    window.addEventListener('resize', updateCols);
+
+    let ro;
+    if (typeof ResizeObserver !== 'undefined' && gridRef.current) {
+      ro = new ResizeObserver(updateCols);
+      ro.observe(gridRef.current);
+    }
+
+    return () => {
+      window.removeEventListener('resize', updateCols);
+      if (ro) ro.disconnect();
+    };
+  }, [loading, movies.length]);
 
   useEffect(() => {
     activeCategoryRef.current = activeCategory;
@@ -368,11 +416,13 @@ const DiscoveryPage = () => {
     return m.genre_ids && m.genre_ids.includes(Number(selectedGenre));
   });
 
-  // Complete the row grid: show only complete rows of 6 cards while infinite scrolling is active
-  // (once user reaches the end of the catalogue, all remaining movies are displayed)
+  // Complete the row grid: dynamically match the CSS grid's actual columnsPerRow (e.g. 7 on widescreen, 6/5/4/3/2 on smaller screens)
+  // so partial trailing rows never leave orphan cards while more pages can be loaded
   const completeGridMovies = (() => {
-    if (!hasMore || filteredMovies.length <= 6) return filteredMovies;
-    const remainder = filteredMovies.length % 6;
+    if (!hasMore || columnsPerRow <= 1 || filteredMovies.length <= columnsPerRow) {
+      return filteredMovies;
+    }
+    const remainder = filteredMovies.length % columnsPerRow;
     if (remainder !== 0) {
       return filteredMovies.slice(0, filteredMovies.length - remainder);
     }
@@ -724,7 +774,7 @@ const DiscoveryPage = () => {
         </div>
       ) : (
         <>
-          <div className="movies-grid">
+          <div className="movies-grid" ref={gridRef}>
             {completeGridMovies.map((movie) => (
               <MovieCard
                 key={movie.id}
