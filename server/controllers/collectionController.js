@@ -367,9 +367,15 @@ const removeMovieFromCollection = async (req, res, next) => {
 const reorderMovies = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { orderedTmdbIds } = req.body; // Array of tmdbId numbers in new desired sequence
+    const { orderedTmdbIds, movies } = req.body;
 
-    if (!Array.isArray(orderedTmdbIds)) {
+    const rawIds = Array.isArray(orderedTmdbIds)
+      ? orderedTmdbIds
+      : Array.isArray(movies)
+      ? movies.map((m) => (typeof m === 'object' ? m.tmdbId : m))
+      : null;
+
+    if (!rawIds || rawIds.length === 0) {
       return res.status(400).json({ success: false, message: 'orderedTmdbIds array is required' });
     }
 
@@ -379,7 +385,7 @@ const reorderMovies = async (req, res, next) => {
     }
 
     const idToOrderMap = new Map();
-    orderedTmdbIds.forEach((tmdbId, index) => {
+    rawIds.forEach((tmdbId, index) => {
       idToOrderMap.set(Number(tmdbId), index);
     });
 

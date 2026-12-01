@@ -333,33 +333,48 @@ const CollectionDetailPage = () => {
   };
 
   // Drag-and-Drop handlers
+  const latestMoviesRef = React.useRef(moviesList);
+  useEffect(() => {
+    latestMoviesRef.current = moviesList;
+  }, [moviesList]);
+
   const handleDragStart = (e, index) => {
     setDraggedIndex(index);
     e.dataTransfer.effectAllowed = 'move';
+    try {
+      e.dataTransfer.setData('text/plain', String(index));
+    } catch (err) {}
   };
 
   const handleDragOver = (e, index) => {
     e.preventDefault();
     if (draggedIndex === null || draggedIndex === index) return;
 
-    const updated = [...moviesList];
-    const item = updated.splice(draggedIndex, 1)[0];
-    updated.splice(index, 0, item);
+    const base = [...latestMoviesRef.current];
+    const [movedItem] = base.splice(draggedIndex, 1);
+    base.splice(index, 0, movedItem);
 
-    // Update order numbers
-    const reordered = updated.map((m, idx) => ({ ...m, order: idx + 1 }));
+    const reordered = base.map((m, idx) => ({ ...m, order: idx }));
+    latestMoviesRef.current = reordered;
     setMoviesList(reordered);
     setDraggedIndex(index);
   };
 
   const handleDragEnd = async () => {
     setDraggedIndex(null);
+    const currentOrder = latestMoviesRef.current;
     try {
       setIsSavingOrder(true);
-      await reorderMovies(id, moviesList);
+      const res = await reorderMovies(id, currentOrder);
+      if (res && res.success && res.data) {
+        setCollection(res.data);
+        const sorted = [...(res.data.movies || [])].sort((a, b) => a.order - b.order);
+        latestMoviesRef.current = sorted;
+        setMoviesList(sorted);
+      }
       setToast({ message: 'Movie order saved.', type: 'success' });
     } catch (err) {
-      setToast({ message: 'Failed to persist movie order.', type: 'error' });
+      setToast({ message: err.response?.data?.message || 'Failed to persist movie order.', type: 'error' });
       await loadCollection(false);
     } finally {
       setIsSavingOrder(false);
@@ -376,15 +391,22 @@ const CollectionDetailPage = () => {
     updated[index] = updated[targetIndex];
     updated[targetIndex] = temp;
 
-    const reordered = updated.map((m, idx) => ({ ...m, order: idx + 1 }));
+    const reordered = updated.map((m, idx) => ({ ...m, order: idx }));
+    latestMoviesRef.current = reordered;
     setMoviesList(reordered);
 
     try {
       setIsSavingOrder(true);
-      await reorderMovies(id, reordered);
+      const res = await reorderMovies(id, reordered);
+      if (res && res.success && res.data) {
+        setCollection(res.data);
+        const sorted = [...(res.data.movies || [])].sort((a, b) => a.order - b.order);
+        latestMoviesRef.current = sorted;
+        setMoviesList(sorted);
+      }
       setToast({ message: 'Movie order saved.', type: 'success' });
     } catch (err) {
-      setToast({ message: 'Failed to persist movie order.', type: 'error' });
+      setToast({ message: err.response?.data?.message || 'Failed to persist movie order.', type: 'error' });
       await loadCollection(false);
     } finally {
       setIsSavingOrder(false);
@@ -817,6 +839,7 @@ const CollectionDetailPage = () => {
                   draggable
                   onDragStart={(e) => handleDragStart(e, index)}
                   onDragOver={(e) => handleDragOver(e, index)}
+                  onDrop={(e) => e.preventDefault()}
                   onDragEnd={handleDragEnd}
                 >
                   {/* Drag Handle & Mobile Order Arrows */}

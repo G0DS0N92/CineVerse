@@ -49,8 +49,11 @@ export const removeMovieFromCollection = async (id, movieId) => {
 };
 
 // Reorder movies in a collection (drag-and-drop or rank update)
-export const reorderMovies = async (id, movies) => {
-  const response = await API.put(`/collections/${id}/reorder`, { movies });
+export const reorderMovies = async (id, moviesOrIds) => {
+  const orderedTmdbIds = Array.isArray(moviesOrIds)
+    ? moviesOrIds.map((item) => (typeof item === 'object' ? Number(item.tmdbId) : Number(item)))
+    : [];
+  const response = await API.patch(`/collections/${id}/movies/reorder`, { orderedTmdbIds });
   return response.data;
 };
 

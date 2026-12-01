@@ -38,6 +38,7 @@ router.delete('/:id', deleteCollection);
 router.post('/:id/movies', addMovieToCollection);
 router.delete('/:id/movies/:tmdbId', removeMovieFromCollection);
 router.patch('/:id/movies/reorder', reorderMovies);
+router.put('/:id/reorder', reorderMovies);
 router.patch('/:id/movies/:tmdbId/status', updateMovieStatusInCollection);
 
 module.exports = router;
