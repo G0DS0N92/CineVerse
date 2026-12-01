@@ -209,11 +209,11 @@ a {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(10, 13, 20, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(10, 13, 20, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-color);
-  padding: 10px 0;
+  padding: 15px 0;
   transition: all 0.25s ease;
 }
 
@@ -224,29 +224,29 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 32px;
 }
 
 .navbar-left {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 36px;
   min-width: 0;
 }
 
 .navbar-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
   flex-shrink: 0;
 }
 
 .brand-logo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   font-family: 'Outfit', sans-serif;
-  font-size: 1.45rem;
+  font-size: 1.65rem;
   font-weight: 800;
   letter-spacing: -0.5px;
   color: var(--text-main);
@@ -271,7 +271,7 @@ a {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -280,13 +280,13 @@ a {
 .nav-link {
   color: var(--text-muted);
   font-weight: 500;
-  font-size: 0.88rem;
+  font-size: 0.96rem;
   transition: all var(--transition-fast);
-  padding: 7px 14px;
+  padding: 9px 18px;
   border-radius: var(--radius-full);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   white-space: nowrap;
 }
 
@@ -313,7 +313,7 @@ a {
   border: 1px solid transparent;
   cursor: pointer;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.96rem;
 }
 
 .nav-more-trigger.open,
@@ -386,8 +386,14 @@ a {
 .nav-auth-buttons {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   flex-shrink: 0;
+}
+
+.nav-auth-buttons .btn {
+  padding: 10px 18px;
+  font-size: 0.92rem;
+  min-height: 42px;
 }
 
 /* ========================================================
@@ -2084,18 +2090,18 @@ select.form-control option {
   position: relative;
   display: flex;
   align-items: center;
-  width: 290px;
-  height: 38px;
+  width: 360px;
+  height: 44px;
   transition: width 0.25s ease, box-shadow 0.25s ease;
 }
 
 .nav-search-wrap:focus-within {
-  width: 350px;
+  width: 430px;
 }
 
 .nav-search-icon {
   position: absolute;
-  left: 14px;
+  left: 16px;
   color: var(--text-dim);
   pointer-events: none;
   transition: color 0.2s ease;
@@ -2111,8 +2117,8 @@ select.form-control option {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-full);
-  padding: 0 16px 0 38px;
-  font-size: 0.86rem;
+  padding: 0 18px 0 42px;
+  font-size: 0.94rem;
   color: var(--text-main);
   outline: none;
   transition: all var(--transition-fast);
@@ -2120,13 +2126,30 @@ select.form-control option {
 
 .nav-search-input::placeholder {
   color: var(--text-dim);
-  font-size: 0.84rem;
+  font-size: 0.91rem;
 }
 
 .nav-search-input:focus {
   background: rgba(255, 255, 255, 0.09);
   border-color: var(--accent-primary);
   box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.35);
+}
+
+@media (max-width: 1240px) {
+  .navbar-left {
+    gap: 20px;
+  }
+  .nav-link,
+  .nav-more-trigger {
+    font-size: 0.88rem;
+    padding: 7px 12px;
+  }
+  .nav-search-wrap {
+    width: 240px;
+  }
+  .nav-search-wrap:focus-within {
+    width: 280px;
+  }
 }
 
 @media (max-width: 860px) {
@@ -2693,8 +2716,8 @@ select.form-control option {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--text-main);
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -2858,9 +2881,9 @@ select.form-control option {
 .nav-user-pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  height: 38px;
-  padding: 0 14px 0 5px;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px 0 6px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-full);
@@ -2878,8 +2901,8 @@ select.form-control option {
 }
 
 .nav-user-pill-avatar {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   object-fit: cover;
   border: 1.5px solid var(--accent-primary);
@@ -2887,12 +2910,12 @@ select.form-control option {
 }
 
 .nav-user-pill-initial {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent-primary), rgba(var(--accent-rgb), 0.5));
   color: #ffffff;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -2901,10 +2924,10 @@ select.form-control option {
 }
 
 .nav-user-pill-name {
-  font-size: 0.88rem;
+  font-size: 0.94rem;
   font-weight: 600;
   color: var(--text-main);
-  max-width: 170px;
+  max-width: 190px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

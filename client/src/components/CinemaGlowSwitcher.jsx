@@ -49,8 +49,8 @@ const CinemaGlowSwitcher = () => {
           }}
         />
         <svg
-          width="16"
-          height="16"
+          width="19"
+          height="19"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
