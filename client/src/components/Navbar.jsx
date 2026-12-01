@@ -2,12 +2,23 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import CinemaGlowSwitcher from './CinemaGlowSwitcher';
+import API from '../services/api';
+import { preloadRoute } from '../utils/routePreloaders';
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
+
+const TMDB_THUMB_BASE = 'https://image.tmdb.org/t/p/w92';
 
 const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [navSearch, setNavSearch] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const searchWrapRef = useRef(null);
+
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
 
@@ -18,6 +29,67 @@ const Navbar = () => {
     logout();
     navigate('/login');
   };
+
+  // Close search dropdown on route change
+  useEffect(() => {
+    setSearchDropdownOpen(false);
+    setMobileSearchOpen(false);
+  }, [location.pathname, location.search]);
+
+  // Close search dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!searchDropdownOpen && !mobileSearchOpen) return;
+    const handleOutsideClick = (e) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target)) {
+        setSearchDropdownOpen(false);
+        setMobileSearchOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setSearchDropdownOpen(false);
+        setMobileSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [searchDropdownOpen, mobileSearchOpen]);
+
+  // Debounced live autocomplete search in navbar
+  useEffect(() => {
+    const q = navSearch.trim();
+    if (q.length < 2) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await API.get('/movies/search', {
+          params: { query: q, page: 1 },
+        });
+        if (cancelled) return;
+        const list = Array.isArray(data?.data) ? data.data : [];
+        setSearchResults(list.slice(0, 6));
+      } catch (err) {
+        if (!cancelled) setSearchResults([]);
+      } finally {
+        if (!cancelled) setIsSearching(false);
+      }
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [navSearch]);
 
   // Close more menu on outside click or Escape key
   useEffect(() => {
@@ -62,7 +134,16 @@ const Navbar = () => {
     if (navSearch.trim()) {
       navigate(`/discover?search=${encodeURIComponent(navSearch.trim())}`);
       setNavSearch('');
+      setSearchDropdownOpen(false);
+      setMobileSearchOpen(false);
     }
+  };
+
+  const handleSelectSuggestion = (movieId) => {
+    setNavSearch('');
+    setSearchDropdownOpen(false);
+    setMobileSearchOpen(false);
+    navigate(`/movies/${movieId}`);
   };
 
   return (
@@ -103,12 +184,22 @@ const Navbar = () => {
             </NavLink>
           </li>
           <li>
-            <NavLink to="/discover" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+            <NavLink
+              to="/discover"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onMouseEnter={() => preloadRoute('/discover')}
+              onFocus={() => preloadRoute('/discover')}
+            >
               Discover
             </NavLink>
           </li>
           <li>
-            <NavLink to="/lobby" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+            <NavLink
+              to="/lobby"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onMouseEnter={() => preloadRoute('/lobby')}
+              onFocus={() => preloadRoute('/lobby')}
+            >
               Movie Night
             </NavLink>
           </li>
@@ -116,12 +207,22 @@ const Navbar = () => {
           {isAuthenticated && (
             <>
               <li>
-                <NavLink to="/watchlist" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                <NavLink
+                  to="/watchlist"
+                  className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                  onMouseEnter={() => preloadRoute('/watchlist')}
+                  onFocus={() => preloadRoute('/watchlist')}
+                >
                   Watchlist
                 </NavLink>
               </li>
               <li>
-                <NavLink to="/collections" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                <NavLink
+                  to="/collections"
+                  className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                  onMouseEnter={() => preloadRoute('/collections')}
+                  onFocus={() => preloadRoute('/collections')}
+                >
                   Collections
                 </NavLink>
               </li>
@@ -162,6 +263,7 @@ const Navbar = () => {
                     <Link
                       to="/dashboard"
                       className={`nav-more-item ${location.pathname === '/dashboard' ? 'active' : ''}`}
+                      onMouseEnter={() => preloadRoute('/dashboard')}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="3" y="3" width="7" height="7" />
@@ -178,6 +280,7 @@ const Navbar = () => {
                     <Link
                       to="/reminders"
                       className={`nav-more-item ${location.pathname === '/reminders' ? 'active' : ''}`}
+                      onMouseEnter={() => preloadRoute('/reminders')}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -214,20 +317,100 @@ const Navbar = () => {
 
       {/* Right Section: Search Bar & Actions (Theme Switcher + Profile / Auth) */}
       <div className="navbar-right">
-        {/* Navbar Search Form */}
-        <form onSubmit={handleSearchSubmit} className="nav-search-wrap">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="nav-search-icon">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search movies, actors, genres..."
-            value={navSearch}
-            onChange={(e) => setNavSearch(e.target.value)}
-            className="nav-search-input"
-          />
-        </form>
+        {/* Navbar Live Search Form + Mobile Search Toggle */}
+        <div ref={searchWrapRef} className={`nav-search-outer ${mobileSearchOpen ? 'mobile-open' : ''}`}>
+          <button
+            type="button"
+            className="nav-mobile-search-btn"
+            onClick={() => setMobileSearchOpen((prev) => !prev)}
+            aria-label="Toggle movie search"
+            title="Search movies"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </button>
+
+          <form onSubmit={handleSearchSubmit} className={`nav-search-wrap ${mobileSearchOpen ? 'mobile-expanded' : ''}`}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="nav-search-icon">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search movies, actors, genres..."
+              value={navSearch}
+              onFocus={() => setSearchDropdownOpen(true)}
+              onChange={(e) => {
+                setNavSearch(e.target.value);
+                setSearchDropdownOpen(true);
+              }}
+              className="nav-search-input"
+              aria-label="Search movies"
+            />
+          </form>
+
+          {searchDropdownOpen && navSearch.trim().length >= 2 && (
+            <div className="nav-search-dropdown" role="listbox">
+              {isSearching ? (
+                <div className="nav-search-dropdown-state">Searching movies...</div>
+              ) : searchResults.length === 0 ? (
+                <div className="nav-search-dropdown-state">No movies found for "{navSearch.trim()}"</div>
+              ) : (
+                <>
+                  {searchResults.map((m) => {
+                    const unreleased = isMovieUnreleased(m.release_date, m.title);
+                    const thumbUrl = m.poster_path ? `${TMDB_THUMB_BASE}${m.poster_path}` : '/placeholder-poster.png';
+                    const yearText = m.release_date ? m.release_date.split('-')[0] : 'TBD';
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className="nav-search-suggestion"
+                        onMouseEnter={() => {
+                          preloadRoute(`/movies/${m.id}`);
+                          API.prefetch(`/movies/${m.id}`);
+                        }}
+                        onClick={() => handleSelectSuggestion(m.id)}
+                      >
+                        <img
+                          src={thumbUrl}
+                          alt={m.title}
+                          className="nav-search-suggestion-thumb"
+                          onError={(e) => {
+                            e.target.src = '/placeholder-poster.png';
+                          }}
+                        />
+                        <div className="nav-search-suggestion-info">
+                          <div className="nav-search-suggestion-title">{m.title}</div>
+                          <div className="nav-search-suggestion-meta">
+                            <span>{unreleased ? `Premieres ${formatToDDMMYYYY(m.release_date, m.title)}` : yearText}</span>
+                            {!unreleased && m.vote_average > 0 && (
+                              <span className="nav-search-suggestion-rating" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
+                                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                </svg>
+                                <span>{Number(m.vote_average).toFixed(1)}</span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    className="nav-search-view-all"
+                    onClick={handleSearchSubmit}
+                  >
+                    See all results for "{navSearch.trim()}" &rarr;
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* User Auth Actions & Glow Switcher */}
         <div className="nav-auth-buttons">

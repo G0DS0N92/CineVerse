@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
@@ -13,6 +14,9 @@ const cinepathRoutes = require('./routes/cinepathRoutes');
 const { warmMovieCaches } = require('./services/tmdbService');
 
 const app = express();
+
+// Enable gzip/deflate compression for all API responses
+app.use(compression({ threshold: 512 }));
 
 // CORS configuration supporting credentials and dynamic origins across Vercel deployments
 app.use(

@@ -6,6 +6,20 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import ReminderNotificationListener from './components/ReminderNotificationListener';
+import ErrorBoundary from './components/ErrorBoundary';
+import {
+  loadDiscoveryPage,
+  loadMovieDetailPage,
+  loadDashboardPage,
+  loadWatchlistPage,
+  loadSharedWatchlistPage,
+  loadRemindersPage,
+  loadProfilePage,
+  loadMovieNightLobbyPage,
+  loadCineCollectionsPage,
+  loadCollectionDetailPage,
+  loadSharedCollectionPage,
+} from './utils/routePreloaders';
 
 // Direct Core Entry Pages
 import HomePage from './pages/HomePage';
@@ -13,17 +27,17 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 
 // Lazy Loaded Pages for Performance & Bundle Splitting
-const DiscoveryPage = lazy(() => import('./pages/DiscoveryPage'));
-const MovieDetailPage = lazy(() => import('./pages/MovieDetailPage'));
-const DashboardPage = lazy(() => import('./pages/DashboardPage'));
-const WatchlistPage = lazy(() => import('./pages/WatchlistPage'));
-const SharedWatchlistPage = lazy(() => import('./pages/SharedWatchlistPage'));
-const RemindersPage = lazy(() => import('./pages/RemindersPage'));
-const ProfilePage = lazy(() => import('./pages/ProfilePage'));
-const MovieNightLobbyPage = lazy(() => import('./pages/MovieNightLobbyPage'));
-const CineCollectionsPage = lazy(() => import('./pages/CineCollectionsPage'));
-const CollectionDetailPage = lazy(() => import('./pages/CollectionDetailPage'));
-const SharedCollectionPage = lazy(() => import('./pages/SharedCollectionPage'));
+const DiscoveryPage = lazy(loadDiscoveryPage);
+const MovieDetailPage = lazy(loadMovieDetailPage);
+const DashboardPage = lazy(loadDashboardPage);
+const WatchlistPage = lazy(loadWatchlistPage);
+const SharedWatchlistPage = lazy(loadSharedWatchlistPage);
+const RemindersPage = lazy(loadRemindersPage);
+const ProfilePage = lazy(loadProfilePage);
+const MovieNightLobbyPage = lazy(loadMovieNightLobbyPage);
+const CineCollectionsPage = lazy(loadCineCollectionsPage);
+const CollectionDetailPage = lazy(loadCollectionDetailPage);
+const SharedCollectionPage = lazy(loadSharedCollectionPage);
 
 const RouteLoadingFallback = () => (
   <div
@@ -67,8 +81,9 @@ function App() {
             <ReminderNotificationListener />
             <Navbar />
             <main className="main-content">
-              <Suspense fallback={<RouteLoadingFallback />}>
-                <Routes>
+              <ErrorBoundary>
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <Routes>
               {/* Public Routes */}
               <Route path="/" element={<HomePage />} />
               <Route path="/discover" element={<DiscoveryPage />} />
@@ -135,6 +150,7 @@ function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
+              </ErrorBoundary>
           </main>
           <Footer />
         </div>

@@ -342,9 +342,17 @@ const MovieDetailPage = () => {
 
   if (loading) {
     return (
-      <div className="loading-container">
-        <div className="spinner"></div>
-        <p>Loading movie details...</p>
+      <div className="movie-detail-skeleton" aria-label="Loading movie details">
+        <div className="movie-detail-skeleton-hero">
+          <div className="movie-detail-skeleton-poster" />
+          <div className="movie-detail-skeleton-info">
+            <div className="movie-detail-skeleton-bar lg" />
+            <div className="movie-detail-skeleton-bar md" />
+            <div className="movie-detail-skeleton-bar sm" />
+            <div className="movie-detail-skeleton-bar text" />
+            <div className="movie-detail-skeleton-bar text short" />
+          </div>
+        </div>
       </div>
     );
   }

@@ -741,9 +741,16 @@ const DiscoveryPage = () => {
 
       {/* Movies Grid */}
       {loading ? (
-        <div className="loading-container">
-          <div className="spinner"></div>
-          <p>Loading movies...</p>
+        <div className="movies-grid">
+          {Array.from({ length: Math.max(columnsPerRow * 2, 12) }).map((_, idx) => (
+            <div key={idx} className="movie-card-skeleton">
+              <div className="movie-card-skeleton-poster" />
+              <div className="movie-card-skeleton-body">
+                <div className="movie-card-skeleton-line title" />
+                <div className="movie-card-skeleton-line sub" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : filteredMovies.length === 0 ? (
         <div className="empty-state">

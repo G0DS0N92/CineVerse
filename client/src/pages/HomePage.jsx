@@ -647,9 +647,16 @@ const HomePage = () => {
         </div>
 
         {loading ? (
-          <div className="loading-container">
-            <div className="spinner" />
-            <p>Fetching trending movies...</p>
+          <div className="home-movies-grid">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div key={n} className="movie-card-skeleton">
+                <div className="movie-card-skeleton-poster" />
+                <div className="movie-card-skeleton-body">
+                  <div className="movie-card-skeleton-line title" />
+                  <div className="movie-card-skeleton-line sub" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           <div className="home-movies-grid">

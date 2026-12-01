@@ -79,9 +79,9 @@ const ProfilePage = () => {
     reader.onload = (event) => {
       const img = new Image();
       img.onload = () => {
-        // Optimize and resize image using canvas to max 400x400
+        // Optimize and resize image using canvas to max 256x256 to minimize DB footprint
         const canvas = document.createElement('canvas');
-        const maxDim = 400;
+        const maxDim = 256;
         let width = img.width;
         let height = img.height;
 
@@ -102,7 +102,7 @@ const ProfilePage = () => {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
 
-        const optimizedBase64 = canvas.toDataURL('image/jpeg', 0.88);
+        const optimizedBase64 = canvas.toDataURL('image/jpeg', 0.72);
         setAvatar(optimizedBase64);
         setAvatarPreview(optimizedBase64);
         setError('');
