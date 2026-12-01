@@ -41,6 +41,10 @@ const DashboardPage = () => {
     user?.isNewUser === true ||
     sessionStorage.getItem('cineverse_is_new_user') === 'true';
 
+  const totalSaved = stats?.totalSaved || 0;
+  const watchedCount = stats?.watched || 0;
+  const completionPct = totalSaved > 0 ? Math.round((watchedCount / totalSaved) * 100) : 0;
+
   return (
     <div>
       {/* Welcome Banner */}
@@ -61,6 +65,23 @@ const DashboardPage = () => {
             ? 'Welcome to CineVerse! Explore trending titles, curate your personal watchlists, and schedule watch reminders.'
             : 'Here is your personal watchlist activity and scheduled watch plan.'}
         </p>
+
+        {totalSaved > 0 && (
+          <div className="dashboard-completion-wrap">
+            <div className="dashboard-completion-meta">
+              <span>Watchlist Completion</span>
+              <strong>
+                {watchedCount} of {totalSaved} watched ({completionPct}%)
+              </strong>
+            </div>
+            <div className="dashboard-completion-track">
+              <div
+                className={`dashboard-completion-fill ${completionPct === 100 ? 'complete' : ''}`}
+                style={{ '--target-width': `${completionPct}%` }}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Metrics Row */}

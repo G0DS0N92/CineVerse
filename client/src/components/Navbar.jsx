@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import CinemaGlowSwitcher from './CinemaGlowSwitcher';
@@ -24,6 +24,46 @@ const Navbar = () => {
 
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef(null);
+
+  const navLinksRef = useRef(null);
+  const [navSliderStyle, setNavSliderStyle] = useState({ opacity: 0 });
+
+  const updateNavSlider = useCallback(() => {
+    const container = navLinksRef.current;
+    if (!container) return;
+
+    const activeEl = container.querySelector('.nav-link.active, .nav-more-trigger.active');
+    if (!activeEl) {
+      setNavSliderStyle((prev) => ({ ...prev, opacity: 0 }));
+      return;
+    }
+
+    const x = activeEl.offsetLeft;
+    const y = activeEl.offsetTop;
+    const width = activeEl.offsetWidth;
+    const height = activeEl.offsetHeight;
+
+    setNavSliderStyle({
+      width: `${width}px`,
+      height: `${height}px`,
+      transform: `translate3d(${x}px, ${y}px, 0)`,
+      opacity: 1,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    updateNavSlider();
+    const rafId = requestAnimationFrame(updateNavSlider);
+    return () => cancelAnimationFrame(rafId);
+  }, [location.pathname, isAuthenticated, updateNavSlider]);
+
+  useEffect(() => {
+    window.addEventListener('resize', updateNavSlider);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(updateNavSlider).catch(() => {});
+    }
+    return () => window.removeEventListener('resize', updateNavSlider);
+  }, [updateNavSlider]);
 
   const handleLogout = () => {
     logout();
@@ -177,7 +217,15 @@ const Navbar = () => {
           </Link>
 
           {/* Navigation Links */}
-          <ul className="nav-links">
+          <ul
+            ref={navLinksRef}
+            className={`nav-links ${navSliderStyle.opacity === 1 ? 'has-slider' : ''}`}
+          >
+            <li
+              className="nav-active-slider"
+              aria-hidden="true"
+              style={navSliderStyle}
+            />
           <li>
             <NavLink to="/" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} end>
               Home

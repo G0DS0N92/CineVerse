@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
@@ -72,6 +72,81 @@ const RouteLoadingFallback = () => (
   </div>
 );
 
+const AnimatedRoutes = () => {
+  const location = useLocation();
+
+  return (
+    <div key={location.pathname} className="page-route-enter">
+      <Routes location={location}>
+        {/* Public Routes */}
+        <Route path="/" element={<HomePage />} />
+        <Route path="/discover" element={<DiscoveryPage />} />
+        <Route path="/movies/:id" element={<MovieDetailPage />} />
+        <Route path="/movie/:id" element={<MovieDetailPage />} />
+        <Route path="/lobby" element={<MovieNightLobbyPage />} />
+        <Route path="/lobby/:code" element={<MovieNightLobbyPage />} />
+        <Route path="/shared/watchlist/:userId" element={<SharedWatchlistPage />} />
+        <Route path="/shared/collection/:shareCode" element={<SharedCollectionPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        {/* Protected User Routes */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/collections"
+          element={
+            <ProtectedRoute>
+              <CineCollectionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/collections/:id"
+          element={
+            <ProtectedRoute>
+              <CollectionDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/watchlist"
+          element={
+            <ProtectedRoute>
+              <WatchlistPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/reminders"
+          element={
+            <ProtectedRoute>
+              <RemindersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Catch-all Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </div>
+  );
+};
+
 function App() {
   return (
     <ThemeProvider>
@@ -83,79 +158,14 @@ function App() {
             <main className="main-content">
               <ErrorBoundary>
                 <Suspense fallback={<RouteLoadingFallback />}>
-                  <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<HomePage />} />
-              <Route path="/discover" element={<DiscoveryPage />} />
-              <Route path="/movies/:id" element={<MovieDetailPage />} />
-              <Route path="/movie/:id" element={<MovieDetailPage />} />
-              <Route path="/lobby" element={<MovieNightLobbyPage />} />
-              <Route path="/lobby/:code" element={<MovieNightLobbyPage />} />
-              <Route path="/shared/watchlist/:userId" element={<SharedWatchlistPage />} />
-              <Route path="/shared/collection/:shareCode" element={<SharedCollectionPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-
-              {/* Protected User Routes */}
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <DashboardPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/collections"
-                element={
-                  <ProtectedRoute>
-                    <CineCollectionsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/collections/:id"
-                element={
-                  <ProtectedRoute>
-                    <CollectionDetailPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/watchlist"
-                element={
-                  <ProtectedRoute>
-                    <WatchlistPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/reminders"
-                element={
-                  <ProtectedRoute>
-                    <RemindersPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/profile"
-                element={
-                  <ProtectedRoute>
-                    <ProfilePage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Catch-all Fallback */}
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
+                  <AnimatedRoutes />
+                </Suspense>
               </ErrorBoundary>
-          </main>
-          <Footer />
-        </div>
-      </Router>
-    </AuthProvider>
+            </main>
+            <Footer />
+          </div>
+        </Router>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

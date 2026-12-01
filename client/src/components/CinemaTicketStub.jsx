@@ -64,6 +64,41 @@ const CinemaTicketStub = ({
   const [downloading, setDownloading] = useState(false);
   const ticketRef = useRef(null);
 
+  const handleTicketMouseMove = (e) => {
+    const card = ticketRef.current;
+    if (!card) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+
+    const rotateY = ((px - 0.5) * 9).toFixed(2);
+    const rotateX = ((0.5 - py) * 7).toFixed(2);
+
+    card.style.setProperty('--ticket-rx', `${rotateX}deg`);
+    card.style.setProperty('--ticket-ry', `${rotateY}deg`);
+    card.style.setProperty('--ticket-gx', `${(px * 100).toFixed(1)}%`);
+    card.style.setProperty('--ticket-gy', `${(py * 100).toFixed(1)}%`);
+    card.style.setProperty('--ticket-glare-opacity', '1');
+    card.style.setProperty('--ticket-scale', '1.012');
+    card.classList.add('is-tilting');
+  };
+
+  const handleTicketMouseLeave = () => {
+    const card = ticketRef.current;
+    if (!card) return;
+    card.classList.remove('is-tilting');
+    card.style.setProperty('--ticket-rx', '0deg');
+    card.style.setProperty('--ticket-ry', '0deg');
+    card.style.setProperty('--ticket-glare-opacity', '0');
+    card.style.setProperty('--ticket-scale', '1');
+  };
+
   if (!movie) return null;
 
   const id = movie.tmdbId || movie.id || movie._id || '000';
@@ -391,7 +426,14 @@ const CinemaTicketStub = ({
   return (
     <div className={`cinema-ticket-wrapper ${compact ? 'compact' : ''}`}>
       {/* Interactive Perforated Cinema Ticket Stub */}
-      <div className="cinema-ticket-card" ref={ticketRef}>
+      <div
+        className="cinema-ticket-card"
+        ref={ticketRef}
+        onMouseMove={handleTicketMouseMove}
+        onMouseLeave={handleTicketMouseLeave}
+      >
+        {/* Holographic Foil Glare */}
+        <div className="ticket-holo-glare" aria-hidden="true" />
         {/* Glow Aura */}
         <div className="ticket-glow-aura" />
 

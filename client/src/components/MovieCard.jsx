@@ -42,10 +42,22 @@ const MovieCard = ({
 
   const posterUrl = poster ? `${TMDB_IMG_BASE}${poster}` : null;
 
-  // Custom status dropdown state
+  // Custom status dropdown & watchlist action pop state
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
+  const [watchlistPop, setWatchlistPop] = useState(false);
   const dropdownRef = useRef(null);
+  const prevWatchlistRef = useRef(isInWatchlist);
+
+  // Trigger a brief spring pop whenever the card's watchlist membership toggles
+  useEffect(() => {
+    if (prevWatchlistRef.current !== isInWatchlist) {
+      prevWatchlistRef.current = isInWatchlist;
+      setWatchlistPop(true);
+      const timer = setTimeout(() => setWatchlistPop(false), 360);
+      return () => clearTimeout(timer);
+    }
+  }, [isInWatchlist]);
 
   const handleTicketClick = (e) => {
     if (e) {
@@ -422,9 +434,13 @@ const MovieCard = ({
             {isInWatchlist ? (
               <button
                 type="button"
-                className="btn btn-sm"
+                className={`btn btn-sm movie-watchlist-action-btn ${watchlistPop ? 'watchlist-pop' : ''}`}
                 style={{
                   flex: 1,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
                   background: '#dc2626',
                   borderColor: '#b91c1c',
                   color: '#ffffff',
@@ -433,7 +449,10 @@ const MovieCard = ({
                 onClick={() => onRemoveFromWatchlist && onRemoveFromWatchlist(movie)}
                 title="Remove from your watchlist"
               >
-                Remove
+                <svg className="watchlist-action-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                </svg>
+                <span>Remove</span>
               </button>
             ) : (
               onAddToWatchlist && (
@@ -470,12 +489,21 @@ const MovieCard = ({
                 ) : (
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm"
-                    style={{ flex: 1 }}
+                    className={`btn btn-primary btn-sm movie-watchlist-action-btn ${watchlistPop ? 'watchlist-pop' : ''}`}
+                    style={{
+                      flex: 1,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px',
+                    }}
                     onClick={() => onAddToWatchlist(movie)}
                     title="Add to personal watchlist"
                   >
-                    + Watchlist
+                    <svg className="watchlist-action-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                    </svg>
+                    <span>Watchlist</span>
                   </button>
                 )
               )

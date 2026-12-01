@@ -332,14 +332,32 @@ const CollectionDetailPage = () => {
     }
   };
 
-  // Drag-and-Drop handlers
+  // Drag-and-Drop handlers & visual reorder feedback
   const latestMoviesRef = React.useRef(moviesList);
+  const draggedMovieIdRef = React.useRef(null);
+  const movedTimerRef = React.useRef(null);
+  const [recentlyMovedId, setRecentlyMovedId] = useState(null);
+
   useEffect(() => {
     latestMoviesRef.current = moviesList;
   }, [moviesList]);
 
+  useEffect(() => {
+    return () => {
+      if (movedTimerRef.current) clearTimeout(movedTimerRef.current);
+    };
+  }, []);
+
+  const flashMovedRow = (tmdbId) => {
+    if (!tmdbId) return;
+    if (movedTimerRef.current) clearTimeout(movedTimerRef.current);
+    setRecentlyMovedId(tmdbId);
+    movedTimerRef.current = setTimeout(() => setRecentlyMovedId(null), 650);
+  };
+
   const handleDragStart = (e, index) => {
     setDraggedIndex(index);
+    draggedMovieIdRef.current = moviesList[index]?.tmdbId || null;
     e.dataTransfer.effectAllowed = 'move';
     try {
       e.dataTransfer.setData('text/plain', String(index));
@@ -362,6 +380,9 @@ const CollectionDetailPage = () => {
 
   const handleDragEnd = async () => {
     setDraggedIndex(null);
+    const movedId = draggedMovieIdRef.current;
+    draggedMovieIdRef.current = null;
+    flashMovedRow(movedId);
     const currentOrder = latestMoviesRef.current;
     try {
       setIsSavingOrder(true);
@@ -390,6 +411,8 @@ const CollectionDetailPage = () => {
     const temp = updated[index];
     updated[index] = updated[targetIndex];
     updated[targetIndex] = temp;
+
+    flashMovedRow(temp?.tmdbId);
 
     const reordered = updated.map((m, idx) => ({ ...m, order: idx }));
     latestMoviesRef.current = reordered;
@@ -835,7 +858,9 @@ const CollectionDetailPage = () => {
                   key={movie.tmdbId}
                   className={`collection-movie-row ${isWatched ? 'watched' : ''} ${
                     draggedIndex === index ? 'dragging' : ''
-                  } ${openStatusDropdownId === movie.tmdbId ? 'dropdown-active' : ''}`}
+                  } ${recentlyMovedId === movie.tmdbId ? 'just-moved' : ''} ${
+                    openStatusDropdownId === movie.tmdbId ? 'dropdown-active' : ''
+                  }`}
                   draggable
                   onDragStart={(e) => handleDragStart(e, index)}
                   onDragOver={(e) => handleDragOver(e, index)}
