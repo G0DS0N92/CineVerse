@@ -1,5 +1,4 @@
-const MovieDependency = require('../models/MovieDependency');
-
+// In-memory curated CinePath franchise dependencies (never stored in MongoDB to preserve DB space)
 const CURATED_CINEPATH_DEPENDENCIES = [
   // 1. Spider-Man: Brand New Day (Future MCU Spider-Man installment)
   {
@@ -495,23 +494,23 @@ const CURATED_CINEPATH_DEPENDENCIES = [
   },
 ];
 
-// Database seeder function that ensures curated dependencies exist
+// Build O(1) lookup map in memory so CinePath requires zero MongoDB reads/writes
+const CINEPATH_DEPENDENCY_MAP = new Map(
+  CURATED_CINEPATH_DEPENDENCIES.map((dep) => [Number(dep.tmdbId), dep])
+);
+
+const getCuratedDependencyByTmdbId = (tmdbId) => {
+  return CINEPATH_DEPENDENCY_MAP.get(Number(tmdbId)) || null;
+};
+
+// No-op kept for backward compatibility if referenced externally
 const seedCinePathDependencies = async () => {
-  try {
-    for (const dep of CURATED_CINEPATH_DEPENDENCIES) {
-      await MovieDependency.findOneAndUpdate(
-        { tmdbId: dep.tmdbId },
-        { $set: dep },
-        { upsert: true, new: true }
-      );
-    }
-    console.log('[CinePath Engine] Curated movie prerequisites seeded successfully');
-  } catch (err) {
-    console.error('[CinePath Engine] Error seeding dependencies:', err.message);
-  }
+  return true;
 };
 
 module.exports = {
   CURATED_CINEPATH_DEPENDENCIES,
+  CINEPATH_DEPENDENCY_MAP,
+  getCuratedDependencyByTmdbId,
   seedCinePathDependencies,
 };

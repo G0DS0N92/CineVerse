@@ -11,14 +11,6 @@ const collectionMovieSchema = new mongoose.Schema(
       required: [true, 'Movie title is required'],
       trim: true,
     },
-    posterPath: {
-      type: String,
-      default: '',
-    },
-    backdropPath: {
-      type: String,
-      default: '',
-    },
     releaseDate: {
       type: String,
       default: '',

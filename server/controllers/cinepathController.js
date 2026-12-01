@@ -1,23 +1,15 @@
 const crypto = require('crypto');
-const MovieDependency = require('../models/MovieDependency');
 const Collection = require('../models/Collection');
 const Watchlist = require('../models/Watchlist');
 const tmdbService = require('../services/tmdbService');
-const { seedCinePathDependencies } = require('../services/cinepathSeedData');
+const { getCuratedDependencyByTmdbId } = require('../services/cinepathSeedData');
 
-// Helper to resolve prerequisites from curated DB or dynamic TMDB collection
+// Helper to resolve prerequisites from in-memory curated map or dynamic TMDB collection (zero MongoDB dependency storage)
 const resolvePrerequisitesForMovie = async (movieId) => {
   const numericId = Number(movieId);
 
-  // 1. Check curated database first (auto-seed if empty for Vercel serverless resiliency)
-  let curated = await MovieDependency.findOne({ tmdbId: numericId }).lean();
-  if (!curated) {
-    const totalCount = await MovieDependency.countDocuments();
-    if (totalCount === 0) {
-      await seedCinePathDependencies();
-      curated = await MovieDependency.findOne({ tmdbId: numericId }).lean();
-    }
-  }
+  // 1. Check in-memory curated dependency catalog first
+  const curated = getCuratedDependencyByTmdbId(numericId);
   if (curated && curated.prerequisites && curated.prerequisites.length > 0) {
     return {
       tmdbId: curated.tmdbId,
@@ -282,13 +274,11 @@ const createWatchJourney = async (req, res, next) => {
     // Formulate ordered list: Prerequisites in order + Target Movie at the end
     const journeyMovies = [];
 
-    // 1. Prerequisites
+    // 1. Prerequisites (store only IDs & core metadata, never posters/backdrops in MongoDB)
     dependencyData.prerequisites.forEach((p, index) => {
       journeyMovies.push({
         tmdbId: p.tmdbId,
         title: p.title,
-        posterPath: p.posterPath || '',
-        backdropPath: p.backdropPath || '',
         releaseDate: p.releaseDate || '',
         runtime: p.runtime || 120,
         voteAverage: 8.0,
@@ -304,8 +294,6 @@ const createWatchJourney = async (req, res, next) => {
     journeyMovies.push({
       tmdbId: numericTargetId,
       title: targetTitle,
-      posterPath: targetMovieDetails?.poster_path || '',
-      backdropPath: targetMovieDetails?.backdrop_path || '',
       releaseDate: targetMovieDetails?.release_date || '',
       runtime: targetMovieDetails?.runtime || 130,
       voteAverage: targetMovieDetails?.vote_average || 0,
@@ -340,10 +328,15 @@ const createWatchJourney = async (req, res, next) => {
       movies: journeyMovies,
     });
 
+    const hydratedMovies = await tmdbService.hydrateMoviesWithTMDB(newCollection.movies);
+
     res.status(201).json({
       success: true,
       message: `Created "${journeyTitle}" with ${journeyMovies.length} movies!`,
-      data: newCollection,
+      data: {
+        ...newCollection.toObject(),
+        movies: hydratedMovies,
+      },
     });
   } catch (error) {
     next(error);

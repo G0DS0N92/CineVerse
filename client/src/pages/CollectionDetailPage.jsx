@@ -46,7 +46,7 @@ const CollectionDetailPage = () => {
   const [editCoverPreview, setEditCoverPreview] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
 
-  // Handle Cover File Selection in Edit Modal
+  // Handle Cover File Selection in Edit Modal with canvas compression to keep DB lightweight
   const handleEditCoverFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -61,9 +61,25 @@ const CollectionDetailPage = () => {
 
     const reader = new FileReader();
     reader.onload = (uploadEvent) => {
-      const base64 = uploadEvent.target.result;
-      setEditFormData((prev) => ({ ...prev, coverImage: base64 }));
-      setEditCoverPreview(base64);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxWidth = 640;
+        let width = img.width;
+        let height = img.height;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.72);
+        setEditFormData((prev) => ({ ...prev, coverImage: compressedBase64 }));
+        setEditCoverPreview(compressedBase64);
+      };
+      img.src = uploadEvent.target.result;
     };
     reader.readAsDataURL(file);
   };

@@ -1,4 +1,18 @@
 const Lobby = require('../models/Lobby');
+const tmdbService = require('../services/tmdbService');
+
+const buildLobbyResponse = async (lobby, sortByScore = true) => {
+  const scoredBallot = calculateBallotScores(lobby.ballot, lobby.participants.length);
+  if (sortByScore) scoredBallot.sort((a, b) => b.score - a.score);
+  const hydratedBallot = await tmdbService.hydrateMoviesWithTMDB(scoredBallot, { includeOverview: true });
+  const lobbyData = lobby.toObject();
+  lobbyData.ballot = hydratedBallot;
+  if (lobbyData.winner && lobbyData.winner.tmdbId) {
+    const [hydratedWinner] = await tmdbService.hydrateMoviesWithTMDB([lobbyData.winner], { includeOverview: true });
+    lobbyData.winner = hydratedWinner;
+  }
+  return lobbyData;
+};
 
 // Generate unique 6-character room code (e.g. CV-A8X2)
 const generateLobbyCode = () => {
@@ -109,11 +123,7 @@ const getLobby = async (req, res, next) => {
       });
     }
 
-    const scoredBallot = calculateBallotScores(lobby.ballot, lobby.participants.length);
-    scoredBallot.sort((a, b) => b.score - a.score);
-
-    const lobbyData = lobby.toObject();
-    lobbyData.ballot = scoredBallot;
+    const lobbyData = await buildLobbyResponse(lobby, true);
 
     res.status(200).json({
       success: true,
@@ -164,9 +174,7 @@ const joinLobby = async (req, res, next) => {
 
     await lobby.save();
 
-    const scoredBallot = calculateBallotScores(lobby.ballot, lobby.participants.length);
-    const lobbyData = lobby.toObject();
-    lobbyData.ballot = scoredBallot;
+    const lobbyData = await buildLobbyResponse(lobby, false);
 
     res.status(200).json({
       success: true,
@@ -226,11 +234,8 @@ const addNomination = async (req, res, next) => {
     lobby.ballot.push({
       tmdbId: movie.id,
       title: movie.title,
-      posterPath: movie.poster_path || movie.posterPath || '',
-      backdropPath: movie.backdrop_path || movie.backdropPath || '',
       releaseDate: movie.release_date || movie.releaseDate || '',
       voteAverage: movie.vote_average || movie.voteAverage || 0,
-      overview: movie.overview || '',
       addedBy: participantName || 'Guest',
       addedById: participantId || '',
       votes: [],
@@ -238,9 +243,7 @@ const addNomination = async (req, res, next) => {
 
     await lobby.save();
 
-    const scoredBallot = calculateBallotScores(lobby.ballot, lobby.participants.length);
-    const lobbyData = lobby.toObject();
-    lobbyData.ballot = scoredBallot;
+    const lobbyData = await buildLobbyResponse(lobby, false);
 
     res.status(200).json({
       success: true,
@@ -292,9 +295,7 @@ const removeNomination = async (req, res, next) => {
     lobby.ballot = lobby.ballot.filter((b) => b.tmdbId !== tmdbId);
     await lobby.save();
 
-    const scoredBallot = calculateBallotScores(lobby.ballot, lobby.participants.length);
-    const lobbyData = lobby.toObject();
-    lobbyData.ballot = scoredBallot;
+    const lobbyData = await buildLobbyResponse(lobby, false);
 
     res.status(200).json({
       success: true,
@@ -357,11 +358,7 @@ const submitVote = async (req, res, next) => {
 
     await lobby.save();
 
-    const scoredBallot = calculateBallotScores(lobby.ballot, lobby.participants.length);
-    scoredBallot.sort((a, b) => b.score - a.score);
-
-    const lobbyData = lobby.toObject();
-    lobbyData.ballot = scoredBallot;
+    const lobbyData = await buildLobbyResponse(lobby, true);
 
     res.status(200).json({
       success: true,
@@ -414,17 +411,14 @@ const updateStage = async (req, res, next) => {
       scoredBallot.sort((a, b) => b.score - a.score);
 
       if (scoredBallot.length > 0) {
-        lobby.winner = scoredBallot[0];
+        const { posterPath, backdropPath, overview, ...lightWinner } = scoredBallot[0];
+        lobby.winner = lightWinner;
       }
     }
 
     await lobby.save();
 
-    const scoredBallot = calculateBallotScores(lobby.ballot, lobby.participants.length);
-    scoredBallot.sort((a, b) => b.score - a.score);
-
-    const lobbyData = lobby.toObject();
-    lobbyData.ballot = scoredBallot;
+    const lobbyData = await buildLobbyResponse(lobby, true);
 
     res.status(200).json({
       success: true,

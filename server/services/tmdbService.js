@@ -519,6 +519,86 @@ const getTMDBCollection = async (collectionId) => {
   return data || null;
 };
 
+// Lightweight TMDB metadata lookup cached in memory so MongoDB never needs to store movie posters/backdrops/overviews
+const getMovieBriefMeta = async (tmdbId) => {
+  const numericId = Number(tmdbId);
+  if (!numericId || numericId >= 10000000) return null;
+
+  const briefKey = buildCacheKey(`/brief/${numericId}`);
+  const cachedBrief = getCachedEntry(briefKey);
+  if (cachedBrief) {
+    return cachedBrief.data;
+  }
+
+  // Reuse full movie details cache if already loaded
+  const detailsKey = buildCacheKey(`/movie/${numericId}`, {
+    append_to_response: 'videos,credits,similar,recommendations,release_dates',
+  });
+  const cachedDetails = getCachedEntry(detailsKey);
+  if (cachedDetails && cachedDetails.data) {
+    const meta = {
+      posterPath: cachedDetails.data.poster_path || '',
+      backdropPath: cachedDetails.data.backdrop_path || '',
+      overview: cachedDetails.data.overview || '',
+    };
+    setCachedData(briefKey, meta, DETAILS_TTL_MS, DETAILS_STALE_MS);
+    return meta;
+  }
+
+  try {
+    const data = await fetchFromTMDB(`/movie/${numericId}`);
+    if (!data) return null;
+    const meta = {
+      posterPath: data.poster_path || '',
+      backdropPath: data.backdrop_path || '',
+      overview: data.overview || '',
+    };
+    setCachedData(briefKey, meta, DETAILS_TTL_MS, DETAILS_STALE_MS);
+    return meta;
+  } catch (err) {
+    return null;
+  }
+};
+
+// Hydrate Watchlist / Collection / Lobby movie objects dynamically from TMDB memory cache
+const hydrateMoviesWithTMDB = async (items, { includeOverview = false } = {}) => {
+  if (!Array.isArray(items) || items.length === 0) return items;
+
+  const plainItems = items.map((item) => (item && typeof item.toObject === 'function' ? item.toObject() : { ...item }));
+  const uniqueMissingIds = [
+    ...new Set(
+      plainItems
+        .filter((m) => m && m.tmdbId && (!m.posterPath || !m.backdropPath || (includeOverview && !m.overview)))
+        .map((m) => Number(m.tmdbId))
+    ),
+  ];
+
+  if (uniqueMissingIds.length === 0) {
+    return plainItems;
+  }
+
+  const metaResults = await Promise.allSettled(uniqueMissingIds.map((id) => getMovieBriefMeta(id)));
+  const metaMap = new Map();
+  uniqueMissingIds.forEach((id, idx) => {
+    const res = metaResults[idx];
+    if (res.status === 'fulfilled' && res.value) {
+      metaMap.set(id, res.value);
+    }
+  });
+
+  return plainItems.map((m) => {
+    if (!m || !m.tmdbId) return m;
+    const meta = metaMap.get(Number(m.tmdbId));
+    if (!meta) return m;
+    return {
+      ...m,
+      posterPath: m.posterPath || meta.posterPath || '',
+      backdropPath: m.backdropPath || meta.backdropPath || '',
+      ...(includeOverview ? { overview: m.overview || meta.overview || '' } : {}),
+    };
+  });
+};
+
 module.exports = {
   getTrending,
   getNowPlaying,
@@ -533,6 +613,8 @@ module.exports = {
   getMovieCredits,
   getMovieRecommendations,
   getTMDBCollection,
+  getMovieBriefMeta,
+  hydrateMoviesWithTMDB,
   warmMovieCaches,
   GENRE_MAP,
 };

@@ -10,7 +10,6 @@ const watchlistRoutes = require('./routes/watchlistRoutes');
 const lobbyRoutes = require('./routes/lobbyRoutes');
 const collectionRoutes = require('./routes/collectionRoutes');
 const cinepathRoutes = require('./routes/cinepathRoutes');
-const { seedCinePathDependencies } = require('./services/cinepathSeedData');
 const { warmMovieCaches } = require('./services/tmdbService');
 
 const app = express();
@@ -32,7 +31,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 // Ensure MongoDB Atlas connection is active only for routes backed by MongoDB
-// Public TMDB movie endpoints bypass DB waits for sub-second responses
+// Public TMDB and CinePath routes run purely in memory/TMDB without waiting on DB
 app.use(async (req, res, next) => {
   if (req.path.startsWith('/api/movies') || req.path === '/api/health') {
     return next();
@@ -95,9 +94,8 @@ if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
     warmMovieCaches();
     try {
       await connectDB();
-      await seedCinePathDependencies();
     } catch (err) {
-      console.warn('[CinePath Seed] Deferred seed execution:', err.message);
+      console.warn('[DB Warmup] Deferred DB connection:', err.message);
     }
   });
 }

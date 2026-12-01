@@ -34,7 +34,7 @@ const CineCollectionsPage = () => {
   const [coverImagePreview, setCoverImagePreview] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Handle Cover File Selection
+  // Handle Cover File Selection with client-side canvas compression to preserve MongoDB storage
   const handleCoverFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -49,9 +49,25 @@ const CineCollectionsPage = () => {
 
     const reader = new FileReader();
     reader.onload = (uploadEvent) => {
-      const base64 = uploadEvent.target.result;
-      setCreateData((prev) => ({ ...prev, coverImage: base64 }));
-      setCoverImagePreview(base64);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxWidth = 640;
+        let width = img.width;
+        let height = img.height;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.72);
+        setCreateData((prev) => ({ ...prev, coverImage: compressedBase64 }));
+        setCoverImagePreview(compressedBase64);
+      };
+      img.src = uploadEvent.target.result;
     };
     reader.readAsDataURL(file);
   };

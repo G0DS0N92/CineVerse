@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Watchlist = require('../models/Watchlist');
 const Collection = require('../models/Collection');
 const User = require('../models/User');
+const tmdbService = require('../services/tmdbService');
 const { isMovieUnreleased, formatToDDMMYYYY, parseDateToYMD } = require('../utils/releaseDateUtils');
 
 const TMDB_GENRES = {
@@ -50,11 +51,12 @@ const getWatchlist = async (req, res, next) => {
     }
 
     const items = await Watchlist.find(query).sort({ createdAt: -1 });
+    const hydrated = await tmdbService.hydrateMoviesWithTMDB(items);
 
     res.status(200).json({
       success: true,
-      count: items.length,
-      data: items,
+      count: hydrated.length,
+      data: hydrated,
     });
   } catch (error) {
     next(error);
@@ -71,9 +73,6 @@ const addToWatchlist = async (req, res, next) => {
 
     const {
       title,
-      posterPath,
-      backdropPath,
-      overview,
       releaseDate,
       voteAverage,
       genres,
@@ -200,10 +199,12 @@ const addToWatchlist = async (req, res, next) => {
         console.warn('[Sync Watchlist -> Collections]', syncErr.message);
       }
 
+      const [hydratedExisting] = await tmdbService.hydrateMoviesWithTMDB([existing]);
+
       return res.status(200).json({
         success: true,
         message: `Watchlist updated: "${existing.title}" is now marked as ${existing.status}.`,
-        data: existing,
+        data: hydratedExisting,
       });
     }
 
@@ -214,9 +215,6 @@ const addToWatchlist = async (req, res, next) => {
       userId: req.user._id,
       tmdbId,
       title,
-      posterPath: posterPath || '',
-      backdropPath: backdropPath || '',
-      overview: overview || '',
       releaseDate: releaseDate || '',
       voteAverage: voteAverage || 0,
       genres: sanitizeGenres(genres),
@@ -239,10 +237,12 @@ const addToWatchlist = async (req, res, next) => {
       console.warn('[Sync Watchlist -> Collections]', syncErr.message);
     }
 
+    const [hydratedCreated] = await tmdbService.hydrateMoviesWithTMDB([watchlistItem]);
+
     res.status(201).json({
       success: true,
       message: 'Movie added to your watchlist!',
-      data: watchlistItem,
+      data: hydratedCreated,
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -329,10 +329,12 @@ const updateWatchlistItem = async (req, res, next) => {
       }
     }
 
+    const [hydratedItem] = await tmdbService.hydrateMoviesWithTMDB([item]);
+
     res.status(200).json({
       success: true,
       message: 'Watchlist updated successfully',
-      data: item,
+      data: hydratedItem,
     });
   } catch (error) {
     next(error);
@@ -405,10 +407,12 @@ const getReminders = async (req, res, next) => {
       reminderDate: { $ne: '' },
     }).sort({ reminderDate: 1, reminderTime: 1 });
 
+    const hydratedReminders = await tmdbService.hydrateMoviesWithTMDB(reminders);
+
     res.status(200).json({
       success: true,
-      count: reminders.length,
-      data: reminders,
+      count: hydratedReminders.length,
+      data: hydratedReminders,
     });
   } catch (error) {
     next(error);
@@ -432,17 +436,21 @@ const getDashboardStats = async (req, res, next) => {
       reminderDate: { $ne: '' },
     });
 
-    const recentAdded = await Watchlist.find({ userId })
-      .sort({ createdAt: -1 })
-      .limit(4);
+    const [recentAddedRaw, upcomingRemindersRaw] = await Promise.all([
+      Watchlist.find({ userId }).sort({ createdAt: -1 }).limit(4),
+      Watchlist.find({
+        userId,
+        reminderStatus: 'pending',
+        reminderDate: { $ne: '' },
+      })
+        .sort({ reminderDate: 1, reminderTime: 1 })
+        .limit(3),
+    ]);
 
-    const upcomingReminders = await Watchlist.find({
-      userId,
-      reminderStatus: 'pending',
-      reminderDate: { $ne: '' },
-    })
-      .sort({ reminderDate: 1, reminderTime: 1 })
-      .limit(3);
+    const [recentAdded, upcomingReminders] = await Promise.all([
+      tmdbService.hydrateMoviesWithTMDB(recentAddedRaw),
+      tmdbService.hydrateMoviesWithTMDB(upcomingRemindersRaw),
+    ]);
 
     res.status(200).json({
       success: true,
@@ -484,6 +492,7 @@ const getSharedWatchlist = async (req, res, next) => {
     }
 
     const items = await Watchlist.find({ userId }).sort({ createdAt: -1 });
+    const hydratedItems = await tmdbService.hydrateMoviesWithTMDB(items);
 
     res.status(200).json({
       success: true,
@@ -493,8 +502,8 @@ const getSharedWatchlist = async (req, res, next) => {
         avatar: targetUser.avatar || '',
         memberSince: targetUser.createdAt,
       },
-      count: items.length,
-      data: items,
+      count: hydratedItems.length,
+      data: hydratedItems,
     });
   } catch (error) {
     next(error);

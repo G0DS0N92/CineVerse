@@ -48,20 +48,23 @@ const computeCollectionStats = (collection) => {
   };
 };
 
+// Hydrate collection movies dynamically from TMDB (without storing posters in MongoDB)
+const formatCollectionResponse = async (col) => {
+  const plain = col && typeof col.toObject === 'function' ? col.toObject() : { ...col };
+  const sorted = [...(plain.movies || [])].sort((a, b) => a.order - b.order);
+  const hydratedMovies = await tmdbService.hydrateMoviesWithTMDB(sorted);
+  plain.movies = hydratedMovies;
+  const stats = computeCollectionStats(plain);
+  return { ...plain, stats };
+};
+
 // @desc    Get all collections owned by authenticated user
 // @route   GET /api/collections
 // @access  Private
 const getCollections = async (req, res, next) => {
   try {
     const collections = await Collection.find({ userId: req.user._id }).sort({ createdAt: -1 });
-
-    const enriched = collections.map((col) => {
-      const stats = computeCollectionStats(col);
-      return {
-        ...col.toObject(),
-        stats,
-      };
-    });
+    const enriched = await Promise.all(collections.map((col) => formatCollectionResponse(col)));
 
     res.status(200).json({
       success: true,
@@ -91,15 +94,12 @@ const getCollectionById = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'You do not have permission to view this collection' });
     }
 
-    // Sort movies by order ascending
-    collection.movies.sort((a, b) => a.order - b.order);
-    const stats = computeCollectionStats(collection);
+    const formatted = await formatCollectionResponse(collection);
 
     res.status(200).json({
       success: true,
       data: {
-        ...collection.toObject(),
-        stats,
+        ...formatted,
         isOwner,
       },
     });
@@ -123,14 +123,12 @@ const getSharedCollection = async (req, res, next) => {
       });
     }
 
-    collection.movies.sort((a, b) => a.order - b.order);
-    const stats = computeCollectionStats(collection);
+    const formatted = await formatCollectionResponse(collection);
 
     res.status(200).json({
       success: true,
       data: {
-        ...collection.toObject(),
-        stats,
+        ...formatted,
         ownerName: collection.userId?.name || 'CineVerse Member',
         ownerAvatar: collection.userId?.avatar || '',
       },
@@ -155,9 +153,16 @@ const createCollection = async (req, res, next) => {
 
     const formattedMovies = Array.isArray(movies)
       ? movies.map((m, idx) => ({
-          ...m,
+          tmdbId: Number(m.tmdbId),
+          title: m.title,
+          releaseDate: m.releaseDate || '',
+          runtime: Number(m.runtime) || 0,
+          voteAverage: Number(m.voteAverage) || 0,
+          genres: Array.isArray(m.genres) ? m.genres : [],
           order: typeof m.order === 'number' ? m.order : idx,
           status: m.status || 'Planned to Watch',
+          prerequisiteType: m.prerequisiteType || 'none',
+          addedAt: m.addedAt || new Date(),
         }))
       : [];
 
@@ -173,15 +178,12 @@ const createCollection = async (req, res, next) => {
       movies: formattedMovies,
     });
 
-    const stats = computeCollectionStats(collection);
+    const formatted = await formatCollectionResponse(collection);
 
     res.status(201).json({
       success: true,
       message: 'Collection created successfully',
-      data: {
-        ...collection.toObject(),
-        stats,
-      },
+      data: formatted,
     });
   } catch (error) {
     next(error);
@@ -212,15 +214,12 @@ const updateCollection = async (req, res, next) => {
     }
 
     await collection.save();
-    const stats = computeCollectionStats(collection);
+    const formatted = await formatCollectionResponse(collection);
 
     res.status(200).json({
       success: true,
       message: 'Collection updated successfully',
-      data: {
-        ...collection.toObject(),
-        stats,
-      },
+      data: formatted,
     });
   } catch (error) {
     next(error);
@@ -280,21 +279,17 @@ const addMovieToCollection = async (req, res, next) => {
       : 0;
 
     let movieRuntime = Number(movieData.runtime) || 0;
-    let moviePoster = movieData.posterPath || movieData.poster_path || '';
-    let movieBackdrop = movieData.backdropPath || movieData.backdrop_path || '';
     let movieReleaseDate = movieData.releaseDate || movieData.release_date || '';
     let movieVoteAvg = Number(movieData.voteAverage || movieData.vote_average) || 0;
     let movieGenres = Array.isArray(movieData.genres)
       ? movieData.genres.map((g) => (typeof g === 'string' ? g : g.name))
       : [];
 
-    if (movieRuntime <= 0 || !moviePoster || !movieBackdrop) {
+    if (movieRuntime <= 0) {
       try {
         const details = await tmdbService.getMovieDetails(numericTmdbId);
         if (details) {
           if (details.runtime && movieRuntime <= 0) movieRuntime = details.runtime;
-          if (details.poster_path && !moviePoster) moviePoster = details.poster_path;
-          if (details.backdrop_path && !movieBackdrop) movieBackdrop = details.backdrop_path;
           if (details.release_date && !movieReleaseDate) movieReleaseDate = details.release_date;
           if (details.vote_average && movieVoteAvg <= 0) movieVoteAvg = details.vote_average;
           if (details.genres && movieGenres.length === 0) movieGenres = details.genres.map((g) => g.name);
@@ -307,8 +302,6 @@ const addMovieToCollection = async (req, res, next) => {
     const newMovie = {
       tmdbId: numericTmdbId,
       title: movieData.title,
-      posterPath: moviePoster,
-      backdropPath: movieBackdrop,
       releaseDate: movieReleaseDate,
       runtime: movieRuntime || 120,
       voteAverage: movieVoteAvg,
@@ -321,16 +314,12 @@ const addMovieToCollection = async (req, res, next) => {
 
     collection.movies.push(newMovie);
     await collection.save();
-    collection.movies.sort((a, b) => a.order - b.order);
-    const stats = computeCollectionStats(collection);
+    const formatted = await formatCollectionResponse(collection);
 
     res.status(200).json({
       success: true,
       message: `Added "${newMovie.title}" to "${collection.title}"`,
-      data: {
-        ...collection.toObject(),
-        stats,
-      },
+      data: formatted,
     });
   } catch (error) {
     next(error);
@@ -360,15 +349,12 @@ const removeMovieFromCollection = async (req, res, next) => {
     });
 
     await collection.save();
-    const stats = computeCollectionStats(collection);
+    const formatted = await formatCollectionResponse(collection);
 
     res.status(200).json({
       success: true,
       message: `Removed "${removedMovie?.title || 'Movie'}" from collection`,
-      data: {
-        ...collection.toObject(),
-        stats,
-      },
+      data: formatted,
     });
   } catch (error) {
     next(error);
@@ -405,15 +391,12 @@ const reorderMovies = async (req, res, next) => {
 
     collection.movies.sort((a, b) => a.order - b.order);
     await collection.save();
-    const stats = computeCollectionStats(collection);
+    const formatted = await formatCollectionResponse(collection);
 
     res.status(200).json({
       success: true,
       message: 'Collection sequence updated successfully',
-      data: {
-        ...collection.toObject(),
-        stats,
-      },
+      data: formatted,
     });
   } catch (error) {
     next(error);
@@ -466,8 +449,6 @@ const updateMovieStatusInCollection = async (req, res, next) => {
         userId: req.user._id,
         tmdbId: numericTmdbId,
         title: targetMovie.title,
-        posterPath: targetMovie.posterPath,
-        backdropPath: targetMovie.backdropPath,
         releaseDate: targetMovie.releaseDate,
         voteAverage: targetMovie.voteAverage,
         genres: targetMovie.genres,
@@ -475,16 +456,12 @@ const updateMovieStatusInCollection = async (req, res, next) => {
       });
     }
 
-    collection.movies.sort((a, b) => a.order - b.order);
-    const stats = computeCollectionStats(collection);
+    const formatted = await formatCollectionResponse(collection);
 
     res.status(200).json({
       success: true,
       message: `Updated "${targetMovie.title}" to ${status} (synchronized across watchlist and collections)`,
-      data: {
-        ...collection.toObject(),
-        stats,
-      },
+      data: formatted,
     });
   } catch (error) {
     next(error);

@@ -13,11 +13,8 @@ const ballotMovieSchema = new mongoose.Schema(
   {
     tmdbId: { type: Number, required: true },
     title: { type: String, required: true },
-    posterPath: { type: String, default: '' },
-    backdropPath: { type: String, default: '' },
     releaseDate: { type: String, default: '' },
     voteAverage: { type: Number, default: 0 },
-    overview: { type: String, default: '' },
     addedBy: { type: String, default: 'Guest' },
     addedById: { type: String, default: '' },
     votes: [voteSchema],
