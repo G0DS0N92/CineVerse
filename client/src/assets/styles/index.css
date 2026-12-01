@@ -159,13 +159,19 @@ html[data-accent="violet"] {
   box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.8) !important;
 }
 
+html {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   background-color: var(--bg-primary);
   color: var(--text-main);
   min-height: 100vh;
+  max-width: 100%;
   line-height: 1.6;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -2614,6 +2620,26 @@ select.form-control option {
   }
 }
 
+@media (max-width: 1024px) {
+  .navbar-container {
+    gap: 14px;
+  }
+  .navbar-left {
+    gap: 14px;
+  }
+  .nav-links {
+    gap: 4px;
+  }
+  .nav-link,
+  .nav-more-trigger {
+    font-size: 0.84rem;
+    padding: 6px 10px;
+  }
+  .nav-search-wrap {
+    width: 185px;
+  }
+}
+
 @media (max-width: 860px) {
   .nav-mobile-search-btn {
     display: inline-flex;
@@ -4961,7 +4987,7 @@ select.form-control option {
 
 .lobby-entry-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 28px;
   margin-bottom: 40px;
 }
@@ -5747,7 +5773,7 @@ select.form-control option {
 
 .voting-ballot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 20px;
 }
 
@@ -7113,7 +7139,7 @@ select.form-control option {
 /* Collections Grid */
 .collections-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 24px;
 }
 
@@ -8913,5 +8939,587 @@ select.form-control option {
   .dashboard-completion-fill,
   .collection-movie-row.just-moved {
     animation: none !important;
+  }
+}
+
+/* ========================================================
+   DEDICATED MOBILE PHONE UI (<= 768px)
+   ======================================================== */
+.mobile-top-nav,
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Dedicated Compact Mobile Top App Bar */
+  .mobile-top-nav {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 960;
+    background: rgba(10, 13, 20, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: calc(10px + env(safe-area-inset-top)) 0 10px;
+  }
+
+  .mobile-top-bar {
+    width: 92%;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .mobile-brand-logo {
+    font-size: 1.32rem;
+    gap: 8px;
+  }
+
+  .mobile-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .mobile-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .mobile-icon-btn.active {
+    border-color: var(--accent-primary);
+    background: rgba(var(--accent-rgb), 0.18);
+    color: #ffffff;
+  }
+
+  .mobile-avatar-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 1.5px solid rgba(var(--accent-rgb), 0.6);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent-primary), rgba(var(--accent-rgb), 0.45));
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .mobile-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mobile-signup-btn {
+    padding: 6px 12px !important;
+    font-size: 0.78rem !important;
+    border-radius: var(--radius-full) !important;
+  }
+
+  /* Expandable Mobile Search Bar & Suggestions */
+  .mobile-search-panel {
+    width: 92%;
+    margin: 10px auto 2px;
+    animation: modalFadeIn 0.16s ease-out;
+  }
+
+  .mobile-search-form {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #0f1522;
+    border: 1px solid rgba(var(--accent-rgb), 0.4);
+    border-radius: var(--radius-full);
+    padding: 0 12px;
+  }
+
+  .mobile-search-form-icon {
+    color: var(--accent-primary);
+    flex-shrink: 0;
+  }
+
+  .mobile-search-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.92rem;
+    padding: 10px 8px;
+  }
+
+  .mobile-search-clear {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .mobile-search-results {
+    margin-top: 8px;
+    max-height: 55vh;
+    overflow-y: auto;
+    background: #0c1018;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
+    padding: 6px;
+  }
+
+  /* Persistent Thumb-First Mobile Bottom Navigation Dock */
+  .mobile-bottom-nav {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 950;
+    background: rgba(10, 14, 22, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.65);
+  }
+
+  .mobile-bottom-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.67rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.18s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-bottom-tab:active {
+    transform: scale(0.94);
+  }
+
+  .mobile-bottom-tab.active {
+    color: var(--accent-primary);
+    font-weight: 700;
+  }
+
+  .mobile-bottom-tab.active::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    width: 24px;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+    background: var(--accent-primary);
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.75);
+  }
+
+  /* Slide-Up Mobile More Sheet */
+  @keyframes mobileSheetSlideUp {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .mobile-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .mobile-sheet-panel {
+    width: 100%;
+    max-width: 540px;
+    background: linear-gradient(180deg, #121826 0%, #090d16 100%);
+    border-top: 1px solid rgba(var(--accent-rgb), 0.4);
+    border-radius: 22px 22px 0 0;
+    padding: 12px 18px calc(22px + env(safe-area-inset-bottom));
+    box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.9);
+    animation: mobileSheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mobile-sheet-handle {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    margin: 0 auto 14px;
+  }
+
+  .mobile-sheet-user-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .mobile-sheet-avatar,
+  .mobile-sheet-initial {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 2px solid rgba(var(--accent-rgb), 0.55);
+  }
+
+  .mobile-sheet-initial {
+    background: linear-gradient(135deg, var(--accent-primary), rgba(var(--accent-rgb), 0.45));
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.05rem;
+  }
+
+  .mobile-sheet-user-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mobile-sheet-user-name {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-sheet-user-email {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-sheet-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .mobile-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .mobile-sheet-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+    text-decoration: none;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .mobile-sheet-card.active {
+    background: rgba(var(--accent-rgb), 0.16);
+    border-color: rgba(var(--accent-rgb), 0.45);
+    color: #ffffff;
+  }
+
+  .mobile-sheet-card.active svg {
+    color: var(--accent-primary);
+  }
+
+  .mobile-sheet-card.signout {
+    border-color: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+  }
+
+  .mobile-sheet-card-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .mobile-sheet-card-sub {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Page Content & Toast Clearance Above Bottom Dock */
+  .main-content {
+    width: 92%;
+    padding: 16px 0 calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .footer-modern {
+    padding: 36px 0 calc(92px + env(safe-area-inset-bottom));
+  }
+
+  .toast-container {
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    width: 92%;
+  }
+
+  /* Mobile Vertical Poster Hero & Touch-Friendly Pills */
+  .hero-showcase-container {
+    height: auto;
+    min-height: 410px;
+    max-height: none;
+    align-items: flex-end;
+    border-radius: 16px;
+    margin-bottom: 18px;
+  }
+
+  .hero-backdrop-wrap {
+    width: 100%;
+    opacity: 0.72;
+  }
+
+  .hero-backdrop-overlay {
+    background: linear-gradient(
+      to top,
+      #080c14 14%,
+      rgba(8, 12, 20, 0.84) 48%,
+      rgba(8, 12, 20, 0.35) 100%
+    );
+  }
+
+  .hero-content-left {
+    max-width: 100%;
+    width: 100%;
+    padding: 145px 18px 48px;
+  }
+
+  .hero-main-title {
+    font-size: 1.65rem;
+    margin-bottom: 8px;
+  }
+
+  .hero-slide-preview-badge {
+    font-size: 0.76rem;
+    margin-bottom: 10px;
+  }
+
+  .hero-description {
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin-bottom: 16px;
+    -webkit-line-clamp: 3;
+  }
+
+  .hero-actions-row {
+    gap: 8px;
+  }
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    padding: 9px 14px;
+    font-size: 0.8rem;
+    min-height: 36px;
+  }
+
+  .hero-nav-arrow {
+    display: none;
+  }
+
+  .hero-dots-row {
+    bottom: 12px;
+  }
+
+  /* Horizontally Scrollable Quick-Nav Strip on Phones */
+  .feature-cards-grid-modern {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    padding-bottom: 6px;
+    margin-bottom: 24px;
+    scrollbar-width: none;
+  }
+
+  .feature-cards-grid-modern::-webkit-scrollbar {
+    display: none;
+  }
+
+  .feature-card-modern {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    padding: 10px 14px;
+    border-radius: 12px;
+  }
+
+  /* Tighter Section Headers & 2-Column Mobile Grids */
+  .section-header-modern {
+    margin-bottom: 14px;
+  }
+
+  .section-title-text h2 {
+    font-size: 1.25rem;
+  }
+
+  .home-movies-grid,
+  .movies-grid,
+  .movie-detail-recs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .vault-features-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .stat-card {
+    padding: 14px;
+    gap: 8px;
+  }
+
+  .stat-value {
+    font-size: 1.45rem;
+  }
+
+  .stat-info h3 {
+    font-size: 0.7rem;
+  }
+
+  .stat-icon {
+    padding: 8px;
+  }
+
+  .dashboard-welcome-banner {
+    padding: 20px 16px !important;
+    margin-bottom: 20px !important;
+  }
+
+  .dashboard-welcome-banner h1 {
+    font-size: 1.5rem !important;
+  }
+
+  .dashboard-two-col-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    margin-top: 22px !important;
+  }
+
+  /* Mobile Movie Detail Hero */
+  .movie-detail-hero-inner {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center;
+    padding: 20px 16px !important;
+    gap: 20px !important;
+    margin-top: 72px !important;
+  }
+
+  .movie-detail-poster-box {
+    width: 155px !important;
+    margin: 0 auto;
+  }
+
+  .movie-detail-info-col {
+    width: 100%;
+    flex: 1 1 auto !important;
+  }
+
+  .movie-detail-title {
+    font-size: 1.6rem !important;
+  }
+
+  .movie-detail-info-col > div {
+    justify-content: center;
+  }
+
+  /* Reminder Modal & Time Picker Inline Adaptation on Phones */
+  .modal-content.custom-reminder-modal {
+    padding: 18px 16px !important;
+    width: 96% !important;
+  }
+
+  .cinema-time-popover {
+    position: static;
+    margin-top: 8px;
+  }
+
+  /* Prevent Overflow Across Lobby & Collection Grids on Small Phones */
+  .lobby-entry-grid,
+  .voting-ballot-grid,
+  .collections-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .footer-bottom-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 340px) {
+  .home-movies-grid,
+  .movies-grid,
+  .movie-detail-recs-grid {
+    grid-template-columns: 1fr !important;
   }
 }

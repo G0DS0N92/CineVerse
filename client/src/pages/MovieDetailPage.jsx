@@ -407,6 +407,7 @@ const MovieDetailPage = () => {
         )}
 
         <div
+          className="movie-detail-hero-inner"
           style={{
             position: 'relative',
             zIndex: 1,
@@ -420,6 +421,7 @@ const MovieDetailPage = () => {
         >
           {/* Movie Poster */}
           <div
+            className="movie-detail-poster-box"
             style={{
               width: '260px',
               borderRadius: 'var(--radius-md)',
@@ -444,8 +446,8 @@ const MovieDetailPage = () => {
           </div>
 
           {/* Movie Info Details */}
-          <div style={{ flex: 1, minWidth: '300px' }}>
-            <h1 style={{ fontSize: '2.4rem', fontWeight: 800, lineHeight: 1.2, marginBottom: '8px' }}>
+          <div className="movie-detail-info-col" style={{ flex: '1 1 280px', minWidth: 0 }}>
+            <h1 className="movie-detail-title" style={{ fontSize: '2.4rem', fontWeight: 800, lineHeight: 1.2, marginBottom: '8px' }}>
               {movie.title}
             </h1>
 
@@ -1001,10 +1003,11 @@ const MovieDetailPage = () => {
           </div>
 
           <div
+            className="movie-detail-recs-grid"
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))',
-              gap: '18px',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+              gap: '14px',
             }}
           >
             {recommendations.slice(0, 12).map((recMovie) => (

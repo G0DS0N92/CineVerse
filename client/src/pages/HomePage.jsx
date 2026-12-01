@@ -76,6 +76,7 @@ const HomePage = () => {
   const [selectedMovieForReminder, setSelectedMovieForReminder] = useState(null);
   const [vaultVisible, setVaultVisible] = useState(false);
   const vaultSectionRef = useRef(null);
+  const heroTouchStartXRef = useRef(null);
 
   // Trigger staggered entrance reveal when Signature Cinema Experience scrolls into view
   useEffect(() => {
@@ -208,6 +209,24 @@ const HomePage = () => {
 
   const handleNextSlide = () => {
     setCurrentSlide((prev) => (prev + 1) % upcomingSlides.length);
+  };
+
+  const handleHeroTouchStart = (e) => {
+    heroTouchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+    setIsPaused(true);
+  };
+
+  const handleHeroTouchEnd = (e) => {
+    const startX = heroTouchStartXRef.current;
+    const endX = e.changedTouches?.[0]?.clientX ?? null;
+    heroTouchStartXRef.current = null;
+    setIsPaused(false);
+    if (startX === null || endX === null) return;
+    const delta = endX - startX;
+    if (Math.abs(delta) > 45) {
+      if (delta < 0) handleNextSlide();
+      else handlePrevSlide();
+    }
   };
 
   // Add Movie to Watchlist
@@ -343,6 +362,8 @@ const HomePage = () => {
         className="hero-showcase-container"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={handleHeroTouchStart}
+        onTouchEnd={handleHeroTouchEnd}
       >
         {/* Backdrop Artwork on the Right with Dark Fade */}
         <div className="hero-backdrop-wrap">

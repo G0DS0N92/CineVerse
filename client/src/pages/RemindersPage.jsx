@@ -476,7 +476,7 @@ const RemindersPage = () => {
                 }}
               >
                 {/* Left: Thumbnail and Details */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '18px', minWidth: '280px', flex: '1 1 300px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '18px', minWidth: 0, flex: '1 1 220px' }}>
                   <Link
                     to={r.tmdbId ? `/movies/${r.tmdbId}` : '#'}
                     style={{ display: 'block', textDecoration: 'none', flexShrink: 0 }}

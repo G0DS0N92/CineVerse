@@ -49,6 +49,7 @@ const DashboardPage = () => {
     <div>
       {/* Welcome Banner */}
       <div
+        className="dashboard-welcome-banner"
         style={{
           background: 'linear-gradient(135deg, rgba(var(--accent-rgb), 0.18) 0%, rgba(19, 24, 34, 0.9) 100%)',
           borderRadius: 'var(--radius-lg)',
@@ -190,7 +191,7 @@ const DashboardPage = () => {
       </div>
 
       {/* Two Column Layout: Upcoming Reminders & Recently Added */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '28px', marginTop: '36px' }}>
+      <div className="dashboard-two-col-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '28px', marginTop: '36px' }}>
         {/* Upcoming Reminders Section */}
         <div
           style={{
