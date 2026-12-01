@@ -499,7 +499,7 @@ const CineCollectionsPage = () => {
                 <input
                   id="collection-title"
                   type="text"
-                  placeholder="e.g. Marvel Cinematic Universe, Christopher Nolan, Harry Potter"
+                  placeholder="Collection title"
                   value={createData.title}
                   onChange={(e) => setCreateData({ ...createData, title: e.target.value })}
                   className="form-control"
@@ -512,7 +512,7 @@ const CineCollectionsPage = () => {
                 <label htmlFor="collection-desc">Description (Optional)</label>
                 <textarea
                   id="collection-desc"
-                  placeholder="Describe your movie saga, viewing goals, or franchise lore..."
+                  placeholder="Add a description..."
                   value={createData.description}
                   onChange={(e) => setCreateData({ ...createData, description: e.target.value })}
                   className="form-control"
@@ -587,7 +587,7 @@ const CineCollectionsPage = () => {
                     <input
                       id="collection-cover"
                       type="url"
-                      placeholder="https://example.com/cover.jpg"
+                      placeholder="Image URL"
                       value={createData.coverImage}
                       onChange={(e) => {
                         setCreateData({ ...createData, coverImage: e.target.value });

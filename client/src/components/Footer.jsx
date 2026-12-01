@@ -25,12 +25,8 @@ const Footer = () => {
               <span>Cine<span className="brand-highlight">Verse</span></span>
             </Link>
             <p className="footer-brand-desc">
-              Your premier cinematic companion to discover real-time trending releases, host collaborative movie night lobbies, schedule smart reminders, and collect verified archival ticket passes.
+              Your premier cinematic companion to discover trending releases, host movie night lobbies, schedule reminders, and collect ticket passes.
             </p>
-            <div className="footer-status-pill">
-              <span className="status-indicator-dot" />
-              <span>All Systems Operational</span>
-            </div>
           </div>
 
           {/* Quick Navigation Columns */}
@@ -73,7 +69,7 @@ const Footer = () => {
         {/* Bottom Bar: Copyright & TMDB Attribution */}
         <div className="footer-bottom-bar">
           <div className="footer-copy-text">
-            <span>&copy; {new Date().getFullYear()} <strong>CineVerse</strong>. All rights reserved. Built with MongoDB, Express, React, Node.js.</span>
+            <span>&copy; {new Date().getFullYear()} <strong>CineVerse</strong>. All rights reserved.</span>
           </div>
 
           <div className="footer-tmdb-attribution">

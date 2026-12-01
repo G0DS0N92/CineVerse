@@ -365,28 +365,10 @@ const ProfilePage = () => {
             )}
 
             <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff' }}>
-              {name || 'CineVerse User'}
+              {name || 'Account'}
             </div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', wordBreak: 'break-all', marginTop: '2px' }}>
               {email || user?.email}
-            </div>
-            <div style={{ marginTop: '8px' }}>
-              <span
-                style={{
-                  display: 'inline-block',
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.6px',
-                  color: 'var(--accent-primary)',
-                  background: 'rgba(var(--accent-rgb), 0.15)',
-                  border: '1px solid rgba(var(--accent-rgb), 0.35)',
-                  padding: '2px 10px',
-                  borderRadius: 'var(--radius-full)',
-                }}
-              >
-                Verified Cinephile
-              </span>
             </div>
           </div>
 
@@ -503,7 +485,7 @@ const ProfilePage = () => {
                     className="form-control"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
+                    placeholder="Email address"
                     required
                   />
                 </div>
@@ -515,7 +497,7 @@ const ProfilePage = () => {
                     className="form-control"
                     min="1"
                     max="120"
-                    placeholder="e.g. 21"
+                    placeholder="Age"
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
                   />

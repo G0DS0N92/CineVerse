@@ -110,7 +110,6 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
             >
               <span>Theatrical Premiere:</span>
               <strong>{formatToDDMMYYYY(rawReleaseDate, movieTitle)}</strong>
-              <span style={{ color: 'var(--text-muted)' }}>• Dates before premiere are locked</span>
             </div>
           )}
         </div>
@@ -182,7 +181,7 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
                     ref={textareaRef}
                     className="form-control"
                     rows="3"
-                    placeholder="e.g., Movie night with friends, grab popcorn!"
+                    placeholder="Add a personal note..."
                     value={notes}
                     onChange={handleNotesChange}
                     maxLength={500}

@@ -67,7 +67,7 @@ const LoginPage = () => {
             <input
               type="email"
               className="form-control"
-              placeholder="you@example.com"
+              placeholder="Email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

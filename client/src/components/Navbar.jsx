@@ -483,9 +483,8 @@ const Navbar = () => {
                       )}
                     </div>
                     <div className="nav-user-popover-info">
-                      <div className="nav-user-popover-name">{user?.name || 'CineVerse Member'}</div>
-                      <div className="nav-user-popover-email">{user?.email || 'member@cineverse.local'}</div>
-                      <span className="nav-user-popover-badge">Verified Cinephile</span>
+                      <div className="nav-user-popover-name">{user?.name || 'Account'}</div>
+                      {user?.email && <div className="nav-user-popover-email">{user.email}</div>}
                     </div>
                   </div>
 

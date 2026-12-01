@@ -460,7 +460,7 @@ const DiscoveryPage = () => {
           <input
             type="text"
             className="search-input"
-            placeholder="Search movies by title (e.g. Inception, Avatar, Batman)..."
+            placeholder="Search movies by title..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />

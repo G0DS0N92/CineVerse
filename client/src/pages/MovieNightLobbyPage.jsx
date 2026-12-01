@@ -217,7 +217,7 @@ const MovieNightLobbyPage = () => {
     e.preventDefault();
     const cleanCode = joinCodeInput.trim().toUpperCase();
     if (!cleanCode) {
-      setToast({ message: 'Please enter a valid room code (e.g. CV-A8X2)', type: 'error' });
+      setToast({ message: 'Please enter a valid room code', type: 'error' });
       return;
     }
 
@@ -460,7 +460,7 @@ const MovieNightLobbyPage = () => {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="e.g. Friday Sci-Fi Marathon"
+                  placeholder="Room name"
                   value={newRoomTitle}
                   onChange={(e) => setNewRoomTitle(e.target.value)}
                   maxLength={50}
@@ -541,7 +541,7 @@ const MovieNightLobbyPage = () => {
                 <input
                   type="text"
                   className="form-control room-code-input"
-                  placeholder="e.g. CV-A8X2"
+                  placeholder="Room code"
                   value={joinCodeInput}
                   onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
                   maxLength={10}
@@ -1306,7 +1306,7 @@ const MovieNightLobbyPage = () => {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="e.g. Alex Cinephile"
+                  placeholder="Your name"
                   value={participantName}
                   onChange={(e) => updateParticipantName(e.target.value)}
                   maxLength={30}

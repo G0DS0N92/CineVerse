@@ -216,7 +216,7 @@ const RegisterPage = () => {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="e.g. Alex Mercer"
+                  placeholder="Full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -228,7 +228,7 @@ const RegisterPage = () => {
                 <input
                   type="email"
                   className="form-control"
-                  placeholder="you@example.com"
+                  placeholder="Email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -240,7 +240,7 @@ const RegisterPage = () => {
                 <input
                   type="number"
                   className="form-control"
-                  placeholder="e.g. 21"
+                  placeholder="Age"
                   min="1"
                   max="120"
                   value={age}

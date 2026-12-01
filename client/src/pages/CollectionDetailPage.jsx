@@ -1139,7 +1139,7 @@ const CollectionDetailPage = () => {
                     <input
                       id="edit-cover"
                       type="url"
-                      placeholder="https://example.com/cover.jpg"
+                      placeholder="Image URL"
                       value={editFormData.coverImage}
                       onChange={(e) => {
                         setEditFormData({ ...editFormData, coverImage: e.target.value });
