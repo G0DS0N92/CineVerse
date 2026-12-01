@@ -3,23 +3,18 @@
  */
 
 const parseDateObj = (releaseDate, title = '') => {
-  if (title) {
-    const t = String(title).toLowerCase();
-    if (
-      t.includes('doomsday') ||
-      t.includes('perfect liars') ||
-      t.includes('sunrise on the reaping') ||
-      t.includes('secret wars') ||
-      t.includes('beyond the spider-verse') ||
-      t.includes('the batman part ii') ||
-      t.includes('dune: part three') ||
-      t.includes('brand new day')
-    ) {
-      if (!releaseDate) return new Date(2026, 11, 17);
+  if (!releaseDate) {
+    if (title) {
+      const t = String(title).toLowerCase();
+      if (t.includes('doomsday')) return new Date(2026, 11, 17);
+      if (t.includes('dune: part three')) return new Date(2026, 11, 15);
+      if (t.includes('secret wars')) return new Date(2027, 11, 17);
+      if (t.includes('the batman part ii')) return new Date(2027, 9, 1);
+      if (t.includes('beyond the spider-verse')) return new Date(2027, 5, 4);
     }
+    return null;
   }
 
-  if (!releaseDate) return null;
   const str = String(releaseDate).trim();
 
   // Handle DD/MM/YYYY
@@ -60,22 +55,6 @@ const parseDateToYMD = (releaseDate, title = '') => {
 };
 
 const isMovieUnreleased = (releaseDate, title = '') => {
-  if (title) {
-    const t = String(title).toLowerCase();
-    if (
-      t.includes('doomsday') ||
-      t.includes('perfect liars') ||
-      t.includes('sunrise on the reaping') ||
-      t.includes('secret wars') ||
-      t.includes('beyond the spider-verse') ||
-      t.includes('the batman part ii') ||
-      t.includes('dune: part three') ||
-      t.includes('brand new day')
-    ) {
-      return true;
-    }
-  }
-
   const d = parseDateObj(releaseDate, title);
   if (!d || isNaN(d.getTime())) return false;
 
@@ -93,7 +72,8 @@ const formatToDDMMYYYY = (dateStr, title = '') => {
       if (t.includes('doomsday')) return '17/12/2026';
       if (t.includes('dune: part three')) return '15/12/2026';
       if (t.includes('secret wars')) return '17/12/2027';
-      if (t.includes('sunrise on the reaping')) return '20/11/2026';
+      if (t.includes('the batman part ii')) return '01/10/2027';
+      if (t.includes('beyond the spider-verse')) return '04/06/2027';
     }
     return 'TBD';
   }

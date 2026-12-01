@@ -114,9 +114,14 @@ const HomePage = () => {
             premierUpcoming.find((m) => m.id === 1003596 || m.title.includes('Doomsday')) ||
             DEFAULT_UPCOMING_SLIDES[0];
 
-          // Filter out doomsday from the others and take top 3
-          const others = premierUpcoming
-            .filter((m) => m.id !== doomsday.id && m.id !== 1003596)
+          // Filter out doomsday from the others, prefer genuinely unreleased movies, and take top 3
+          const candidateOthers = premierUpcoming.filter(
+            (m) => m.id !== doomsday.id && m.id !== 1003596
+          );
+          const strictlyUnreleasedOthers = candidateOthers.filter((m) =>
+            isMovieUnreleased(m.release_date, m.title)
+          );
+          const others = (strictlyUnreleasedOthers.length >= 2 ? strictlyUnreleasedOthers : candidateOthers)
             .slice(0, 3)
             .map((m) => ({
               ...m,
@@ -339,7 +344,11 @@ const HomePage = () => {
               <line x1="8" y1="2" x2="8" y2="6" />
               <line x1="3" y1="10" x2="21" y2="10" />
             </svg>
-            <span>Upcoming Premiere • {formatToDDMMYYYY(activeSlide.release_date, activeSlide.title)}</span>
+            <span>
+              {isMovieUnreleased(activeSlide.release_date, activeSlide.title)
+                ? `Upcoming Premiere • ${formatToDDMMYYYY(activeSlide.release_date, activeSlide.title)}`
+                : `In Theaters • ${formatToDDMMYYYY(activeSlide.release_date, activeSlide.title)}`}
+            </span>
           </div>
 
           {/* Real Movie Title */}

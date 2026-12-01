@@ -412,8 +412,29 @@ const SharedWatchlistPage = () => {
                     </div>
                   )}
 
-                  {/* Rating Tag */}
-                  {movie.voteAverage > 0 && (
+                  {/* Release Date Tag (if unreleased) or Rating Tag (if released) */}
+                  {isMovieUnreleased(movie.releaseDate, movie.title) ? (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: '8px',
+                        right: '8px',
+                        background: 'rgba(10, 14, 22, 0.86)',
+                        backdropFilter: 'blur(4px)',
+                        color: 'var(--accent-primary, #e50914)',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        padding: '3px 7px',
+                        borderRadius: '6px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        border: '1px solid rgba(var(--accent-rgb), 0.45)',
+                      }}
+                    >
+                      <span>{formatToDDMMYYYY(movie.releaseDate, movie.title)}</span>
+                    </div>
+                  ) : movie.voteAverage > 0 ? (
                     <div
                       style={{
                         position: 'absolute',
@@ -437,7 +458,7 @@ const SharedWatchlistPage = () => {
                       </svg>
                       <span>{Number(movie.voteAverage).toFixed(1)}</span>
                     </div>
-                  )}
+                  ) : null}
 
                   {/* Status Badge */}
                   <div

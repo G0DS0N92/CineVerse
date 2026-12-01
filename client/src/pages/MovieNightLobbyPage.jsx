@@ -4,22 +4,10 @@ import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import CinemaTicketModal from '../components/CinemaTicketModal';
 import Toast from '../components/Toast';
+import { isMovieUnreleased, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
 const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
-
-// Strict DD/MM/YYYY date formatting helper
-const formatToDDMMYYYY = (rawDate) => {
-  if (!rawDate) return '';
-  const str = String(rawDate).trim();
-  if (str.includes('/')) return str;
-  if (str.includes('-')) {
-    const clean = str.split('T')[0];
-    const parts = clean.split('-');
-    if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-  return str;
-};
 
 // Local storage participant ID generator / retrieval
 const getLocalParticipantId = () => {
@@ -883,7 +871,9 @@ const MovieNightLobbyPage = () => {
                       <div className="result-info">
                         <span className="result-title">{m.title}</span>
                         <span className="result-meta">
-                          {formatToDDMMYYYY(m.release_date)} • Rating: {Number(m.vote_average || 0).toFixed(1)}
+                          {isMovieUnreleased(m.release_date, m.title)
+                            ? `Premieres ${formatToDDMMYYYY(m.release_date, m.title)}`
+                            : `${formatToDDMMYYYY(m.release_date, m.title)}${m.vote_average > 0 ? ` • Rating: ${Number(m.vote_average).toFixed(1)}` : ''}`}
                         </span>
                       </div>
                       <button
@@ -976,7 +966,11 @@ const MovieNightLobbyPage = () => {
                         ) : (
                           <div className="poster-placeholder">{item.title}</div>
                         )}
-                        <span className="ballot-rating-badge">Rating: {Number(item.voteAverage || 0).toFixed(1)}</span>
+                        {isMovieUnreleased(item.releaseDate, item.title) ? (
+                          <span className="ballot-rating-badge">{formatToDDMMYYYY(item.releaseDate, item.title)}</span>
+                        ) : item.voteAverage > 0 ? (
+                          <span className="ballot-rating-badge">Rating: {Number(item.voteAverage).toFixed(1)}</span>
+                        ) : null}
                       </div>
 
                       <div className="ballot-card-body">
@@ -1054,7 +1048,11 @@ const MovieNightLobbyPage = () => {
                     ) : (
                       <div className="poster-placeholder">{item.title}</div>
                     )}
-                    <span className="voting-rating">Rating: {Number(item.voteAverage || 0).toFixed(1)}</span>
+                    {isMovieUnreleased(item.releaseDate, item.title) ? (
+                      <span className="voting-rating">{formatToDDMMYYYY(item.releaseDate, item.title)}</span>
+                    ) : item.voteAverage > 0 ? (
+                      <span className="voting-rating">Rating: {Number(item.voteAverage).toFixed(1)}</span>
+                    ) : null}
                   </div>
 
                   <div className="voting-card-details">
@@ -1168,7 +1166,11 @@ const MovieNightLobbyPage = () => {
                 <h1 className="winner-title">{winner.title}</h1>
 
                 <div className="winner-meta-row">
-                  <span className="winner-score-badge">Rating: {Number(winner.voteAverage || 0).toFixed(1)} / 10</span>
+                  {isMovieUnreleased(winner.releaseDate, winner.title) ? (
+                    <span className="winner-score-badge">Premieres {formatToDDMMYYYY(winner.releaseDate, winner.title)}</span>
+                  ) : winner.voteAverage > 0 ? (
+                    <span className="winner-score-badge">Rating: {Number(winner.voteAverage).toFixed(1)} / 10</span>
+                  ) : null}
                   <span className="winner-match-badge">
                     {winner.matchPercentage || 100}% Group Consensus
                   </span>
