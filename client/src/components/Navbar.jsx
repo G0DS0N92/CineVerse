@@ -321,6 +321,21 @@ const Navbar = () => {
                 {moreMenuOpen && (
                   <div className="nav-more-popover" onClick={() => setMoreMenuOpen(false)}>
                     <Link
+                      to="/reminders"
+                      className={`nav-more-item ${location.pathname === '/reminders' ? 'active' : ''}`}
+                      onMouseEnter={() => preloadRoute('/reminders')}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                      </svg>
+                      <div>
+                        <div className="nav-more-item-title">Reminders</div>
+                        <div className="nav-more-item-sub">Scheduled premiere notifications</div>
+                      </div>
+                    </Link>
+
+                    <Link
                       to="/lobby"
                       className={`nav-more-item ${location.pathname.startsWith('/lobby') ? 'active' : ''}`}
                       onMouseEnter={() => preloadRoute('/lobby')}
@@ -334,21 +349,6 @@ const Navbar = () => {
                       <div>
                         <div className="nav-more-item-title">Movie Night</div>
                         <div className="nav-more-item-sub">Group watch & voting lobby</div>
-                      </div>
-                    </Link>
-
-                    <Link
-                      to="/reminders"
-                      className={`nav-more-item ${location.pathname === '/reminders' ? 'active' : ''}`}
-                      onMouseEnter={() => preloadRoute('/reminders')}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                      </svg>
-                      <div>
-                        <div className="nav-more-item-title">Reminders</div>
-                        <div className="nav-more-item-sub">Scheduled premiere notifications</div>
                       </div>
                     </Link>
 
