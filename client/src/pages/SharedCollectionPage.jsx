@@ -105,7 +105,7 @@ const SharedCollectionPage = () => {
         <div className="shared-not-found-card">
           <h2>Collection Not Available</h2>
           <p>This shared collection may be private or the share link has expired.</p>
-          <Link to="/" className="btn-primary">
+          <Link to="/" className="btn btn-primary" style={{ marginTop: '14px' }}>
             Explore CineVerse
           </Link>
         </div>

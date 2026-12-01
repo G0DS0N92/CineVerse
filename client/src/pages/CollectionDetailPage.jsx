@@ -415,7 +415,7 @@ const CollectionDetailPage = () => {
       <div className="collection-detail-page not-found">
         <h2>Collection Not Found</h2>
         <p>The requested movie collection does not exist or has been removed.</p>
-        <Link to="/collections" className="btn-primary">
+        <Link to="/collections" className="btn btn-primary" style={{ marginTop: '14px' }}>
           Return to My Collections
         </Link>
       </div>
@@ -759,13 +759,44 @@ const CollectionDetailPage = () => {
 
         {moviesList.length === 0 ? (
           <div className="collection-empty-movies">
-            <p>No movies added to this collection yet.</p>
+            <div className="collection-empty-movies-icon">
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
+                <line x1="7" y1="2" x2="7" y2="22" />
+                <line x1="17" y1="2" x2="17" y2="22" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+              </svg>
+            </div>
+            <h3>No movies added to this collection yet.</h3>
+            <p>Search TMDB titles to start curating your watch sequence.</p>
             <button
               type="button"
-              className="btn-primary"
+              className="btn btn-primary collection-empty-add-btn"
               onClick={() => setIsAddMovieOpen(true)}
             >
-              Add First Movie
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Add First Movie</span>
             </button>
           </div>
         ) : (
