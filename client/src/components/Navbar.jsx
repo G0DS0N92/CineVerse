@@ -193,19 +193,31 @@ const Navbar = () => {
               Discover
             </NavLink>
           </li>
-          <li>
-            <NavLink
-              to="/lobby"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-              onMouseEnter={() => preloadRoute('/lobby')}
-              onFocus={() => preloadRoute('/lobby')}
-            >
-              Movie Night
-            </NavLink>
-          </li>
+          {!isAuthenticated && (
+            <li>
+              <NavLink
+                to="/lobby"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onMouseEnter={() => preloadRoute('/lobby')}
+                onFocus={() => preloadRoute('/lobby')}
+              >
+                Movie Night
+              </NavLink>
+            </li>
+          )}
 
           {isAuthenticated && (
             <>
+              <li>
+                <NavLink
+                  to="/dashboard"
+                  className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                  onMouseEnter={() => preloadRoute('/dashboard')}
+                  onFocus={() => preloadRoute('/dashboard')}
+                >
+                  Dashboard
+                </NavLink>
+              </li>
               <li>
                 <NavLink
                   to="/watchlist"
@@ -230,7 +242,7 @@ const Navbar = () => {
                 <button
                   type="button"
                   className={`nav-link nav-more-trigger ${moreMenuOpen ? 'open' : ''} ${
-                    location.pathname === '/dashboard' || location.pathname === '/reminders'
+                    location.pathname.startsWith('/lobby') || location.pathname === '/reminders'
                       ? 'active'
                       : ''
                   }`}
@@ -261,19 +273,19 @@ const Navbar = () => {
                 {moreMenuOpen && (
                   <div className="nav-more-popover" onClick={() => setMoreMenuOpen(false)}>
                     <Link
-                      to="/dashboard"
-                      className={`nav-more-item ${location.pathname === '/dashboard' ? 'active' : ''}`}
-                      onMouseEnter={() => preloadRoute('/dashboard')}
+                      to="/lobby"
+                      className={`nav-more-item ${location.pathname.startsWith('/lobby') ? 'active' : ''}`}
+                      onMouseEnter={() => preloadRoute('/lobby')}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="3" width="7" height="7" />
-                        <rect x="14" y="3" width="7" height="7" />
-                        <rect x="14" y="14" width="7" height="7" />
-                        <rect x="3" y="14" width="7" height="7" />
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                       </svg>
                       <div>
-                        <div className="nav-more-item-title">Dashboard</div>
-                        <div className="nav-more-item-sub">Viewing statistics & habits</div>
+                        <div className="nav-more-item-title">Movie Night</div>
+                        <div className="nav-more-item-sub">Group watch & voting lobby</div>
                       </div>
                     </Link>
 
