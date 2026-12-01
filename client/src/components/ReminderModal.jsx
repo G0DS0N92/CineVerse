@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import CustomDatePicker from './CustomDatePicker';
+import CustomTimePicker from './CustomTimePicker';
 import { isMovieUnreleased, parseDateToYMD, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
 const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
@@ -159,19 +160,9 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
                 {/* Time Selector */}
                 <div className="form-group" style={{ marginBottom: '16px' }}>
                   <label className="form-label">Reminder Time</label>
-                  <input
-                    type="time"
-                    className="form-control"
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      fontSize: '0.95rem',
-                      background: 'rgba(10, 14, 22, 0.8)',
-                      borderColor: 'rgba(var(--accent-rgb), 0.25)',
-                    }}
+                  <CustomTimePicker
                     value={reminderTime}
-                    onChange={(e) => setReminderTime(e.target.value)}
-                    required
+                    onChange={(nextTime) => setReminderTime(nextTime)}
                   />
                 </div>
 
