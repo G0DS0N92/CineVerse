@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import CinemaTicketStub from './CinemaTicketStub';
 
 const CinemaTicketModal = ({ isOpen, onClose, movie, watchDate, userRating }) => {
@@ -13,7 +14,7 @@ const CinemaTicketModal = ({ isOpen, onClose, movie, watchDate, userRating }) =>
 
   if (!isOpen || !movie) return null;
 
-  return (
+  return createPortal(
     <div className="modal-overlay ticket-modal-overlay" onClick={onClose}>
       <div
         className="modal-content ticket-modal-content"
@@ -56,7 +57,8 @@ const CinemaTicketModal = ({ isOpen, onClose, movie, watchDate, userRating }) =>
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 
 const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/w300';
 
@@ -23,7 +24,7 @@ const ConfirmModal = ({
       : `${TMDB_IMG_BASE}${posterPath}`
     : null;
 
-  return (
+  return createPortal(
     <div className="reminder-alert-overlay" onClick={onCancel}>
       <div className="reminder-alert-card" onClick={(e) => e.stopPropagation()}>
         {/* Close Button */}
@@ -179,7 +180,8 @@ const ConfirmModal = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

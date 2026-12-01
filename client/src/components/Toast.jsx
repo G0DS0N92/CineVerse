@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 const Toast = ({ toast, onClose }) => {
   useEffect(() => {
@@ -13,7 +14,7 @@ const Toast = ({ toast, onClose }) => {
 
   const isError = toast.type === 'error';
 
-  return (
+  return createPortal(
     <div className="toast-container">
       <div className={`toast-notification ${isError ? 'toast-error' : 'toast-success'}`}>
         <span className="toast-icon">
@@ -57,7 +58,8 @@ const Toast = ({ toast, onClose }) => {
           &times;
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

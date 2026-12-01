@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import CustomDatePicker from './CustomDatePicker';
 import { isMovieUnreleased, parseDateToYMD, formatToDDMMYYYY } from '../utils/releaseDateUtils';
 
@@ -74,7 +75,7 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
     });
   };
 
-  return (
+  return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div
         className="modal-content custom-reminder-modal"
@@ -222,7 +223,8 @@ const ReminderModal = ({ isOpen, onClose, movie, onSave }) => {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
