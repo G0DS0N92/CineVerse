@@ -568,5 +568,8 @@ def build_pdf(filename):
 
 
 if __name__ == '__main__':
-    output_path = r"d:\Internship Project\CineVerse_Project_Documentation.pdf"
+    output_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "CineVerse_Project_Documentation.pdf",
+    )
     build_pdf(output_path)
